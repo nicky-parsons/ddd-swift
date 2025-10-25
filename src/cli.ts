@@ -1,6 +1,14 @@
 #!/usr/bin/env node
 
 import { updateModel } from './agent/update-model.js';
+import { initProject } from './init/index.js';
+
+/**
+ * Initialize a new Xcode project with DDD Swift
+ */
+async function initCommand(projectPath: string = process.cwd()): Promise<void> {
+  await initProject(projectPath);
+}
 
 /**
  * Analyze a Swift project and update the model
@@ -26,11 +34,19 @@ function showHelp(): void {
 DDD Swift - Domain-Driven Design Model Context Protocol for Swift
 
 Usage:
-  ddd-swift analyze [path]    Analyze Swift project and update model
+  ddd-swift init [path]        Initialize DDD Swift for an Xcode project
+  ddd-swift analyze [path]     Analyze Swift project and update model
   ddd-swift serve              Start MCP server
   ddd-swift help               Show this help message
 
 Commands:
+  init [path]     Set up DDD Swift for a new or existing Xcode project
+                  - Creates .claude/CLAUDE.md with project instructions
+                  - Adds .ddd/ to .gitignore
+                  - Optionally installs git hook for auto-updates
+                  - Generates initial model
+                  Default path: current directory
+
   analyze [path]  Scan Swift files, build aggregates, and save model
                   Default path: current directory
 
@@ -38,8 +54,13 @@ Commands:
                   Reads model from current directory
 
 Examples:
-  ddd-swift analyze
-  ddd-swift analyze /path/to/swift/project
+  npx ddd-swift init                      # Set up current directory
+  npx ddd-swift init /path/to/MyApp       # Set up specific project
+  npx ddd-swift analyze                   # Analyze current project
+  npx ddd-swift serve                     # Start MCP server
+
+  ddd-swift init                          # If installed globally
+  ddd-swift analyze /path/to/project
   ddd-swift serve
 `);
 }
@@ -53,6 +74,12 @@ async function main(): Promise<void> {
 
   try {
     switch (command) {
+      case 'init': {
+        const projectPath = args[1] || process.cwd();
+        await initCommand(projectPath);
+        break;
+      }
+
       case 'analyze':
       case 'update': {
         // Support both 'analyze' and 'update' commands

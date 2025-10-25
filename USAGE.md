@@ -6,11 +6,10 @@ This guide explains how to set up a new or existing Xcode project to work with S
 
 1. [Quick Start](#quick-start)
 2. [Recommended Swift/iOS Patterns](#recommended-swiftios-patterns)
-3. [Setting Up Your Xcode Project](#setting-up-your-xcode-project)
-4. [Configuring Claude Code](#configuring-claude-code)
-5. [Best Practices](#best-practices)
-6. [Working with Claude](#working-with-claude)
-7. [Troubleshooting](#troubleshooting)
+3. [Configuring Claude Code](#configuring-claude-code)
+4. [Best Practices](#best-practices)
+5. [Working with Claude](#working-with-claude)
+6. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -18,57 +17,60 @@ This guide explains how to set up a new or existing Xcode project to work with S
 
 ### Prerequisites
 
-- Node.js >= 22.20.0
-- pnpm installed globally
+- Node.js >= 22.20.0 (includes npx)
 - Xcode project using Swift
-- Claude Code CLI installed
+- Claude Code installed
 
-### Installation
+### Setup (3 Simple Steps)
 
-```bash
-# Clone/download ddd-swift
-cd ddd-swift
-
-# Install dependencies
-pnpm install
-
-# Build the project
-pnpm run build
-
-# Link globally (optional but recommended)
-pnpm link --global
-```
-
-### Quick Setup with Script (Recommended)
+**Step 1: Initialize your Xcode project**
 
 ```bash
 # Navigate to your Xcode project root
 cd /path/to/YourApp
 
-# Run the setup script
-/path/to/ddd-swift/scripts/setup-xcode-project.sh
-
-# Follow the prompts
+# Run the interactive setup
+npx ddd-swift init
 ```
 
-The setup script will:
+This will:
 - Create `.claude/CLAUDE.md` with instructions for Claude
 - Add `.ddd/` to `.gitignore`
-- Install git post-commit hook (optional)
-- Generate initial model
+- Optionally install git post-commit hook for auto-updates
+- Generate the initial domain model
 
-### Manual Setup
+**Step 2: Configure Claude Code**
+
+Add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "ddd-swift": {
+      "command": "npx",
+      "args": ["ddd-swift", "serve"]
+    }
+  }
+}
+```
+
+**macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+**Linux:** `~/.config/Claude/claude_desktop_config.json`
+**Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+
+**Step 3: Restart Claude Code**
+
+That's it! You're ready to use Claude Code with your Swift project.
+
+### Updating the Model
+
+After making code changes:
 
 ```bash
-# Navigate to your Xcode project root
-cd /path/to/YourApp
-
-# Generate initial model
-ddd-swift analyze
-
-# Verify model was created
-cat .ddd/model.json
+npx ddd-swift analyze
 ```
+
+**Note:** If you installed the git hook during `init`, this happens automatically on every commit!
 
 ---
 
@@ -240,205 +242,14 @@ YourApp/
 
 ---
 
-## Setting Up Your Xcode Project
-
-### Step 1: Configure Your Project for Swift DDD Patterns
-
-If you're starting a new project or refactoring an existing one:
-
-1. **Adopt MVVM**: Separate Views from ViewModels
-2. **Use Protocol-Oriented Design**: Define protocols for services
-3. **Make Models Codable**: Use `Codable` for data models
-4. **Consistent Naming**: Follow `*View`, `*ViewModel`, `*Service` conventions
-
-### Step 2: Add `.ddd` to `.gitignore`
-
-The model file is generated from your code, so you generally don't want to commit it:
-
-```bash
-echo ".ddd/" >> .gitignore
-```
-
-**However**, you might want to commit it if:
-- You want to track structural changes over time
-- Multiple team members use Claude Code with this MCP server
-- You want CI/CD to validate architecture compliance
-
-### Step 3: Set Up Git Hooks (Optional but Recommended)
-
-This keeps the model automatically updated as you commit code:
-
-```bash
-# Copy the post-commit hook
-cp /path/to/ddd-swift/hooks/post-commit .git/hooks/
-
-# Make it executable
-chmod +x .git/hooks/post-commit
-```
-
-Now, every time you commit, the model will automatically update.
-
-### Step 4: Create `.claude` Directory for Claude Code
-
-Create a `.claude` directory in your project root to provide Claude with project-specific instructions:
-
-```bash
-mkdir -p .claude
-```
-
-### Step 5: Add `CLAUDE.md` Instructions
-
-Create `.claude/CLAUDE.md` to tell Claude how to work with your project:
-
-```markdown
-# Project: YourApp
-
-This is a Swift/iOS project using SwiftUI and MVVM architecture.
-
-## Architecture
-
-- **MVVM**: All screens follow View + ViewModel pattern
-- **Protocol-Oriented Services**: Services are defined via protocols
-- **Reactive State**: ViewModels use @Observable or ObservableObject
-
-## Swift DDD MCP
-
-This project uses Swift DDD MCP to maintain a structural model.
-
-**IMPORTANT**: Before exploring the codebase or answering questions about architecture:
-
-1. Use the `get_model_stats` tool to understand the project structure
-2. Use `list_aggregates` to see all screens, services, and models
-3. Use `describe_aggregate` to get details about specific components
-4. Use `query_dependencies` to understand relationships
-
-Only read actual Swift files when you need implementation details.
-
-## Examples
-
-**Understanding the project:**
-```
-Tool: get_model_stats
-```
-
-**Finding all screens:**
-```
-Tool: list_aggregates
-Args: { "type": "Screen" }
-```
-
-**Understanding a specific screen:**
-```
-Tool: describe_aggregate
-Args: { "type": "Screen", "name": "Game" }
-```
-
-**Finding dependencies:**
-```
-Tool: query_dependencies
-Args: { "aggregateName": "Game" }
-```
-
-## Code Style
-
-- Use Swift concurrency (async/await) for asynchronous operations
-- Prefer value types (structs) over reference types (classes) when possible
-- Use protocol extensions for default implementations
-- Follow SwiftUI best practices (single responsibility views, view composition)
-
-## Running ddd-swift
-
-To update the model after code changes:
-```bash
-ddd-swift update
-```
-
-The model should stay in sync automatically via git hooks.
-```
-
-### Step 6: Add Claude Code Hooks (Optional)
-
-Create `.claude/hooks.json` to automatically update the model when Claude makes changes:
-
-```json
-{
-  "hooks": {
-    "onFileChange": "ddd-swift update",
-    "onProjectOpen": "ddd-swift update"
-  }
-}
-```
-
-**Note**: This requires Claude Code to support project hooks. Check the latest Claude Code documentation for hook support.
-
----
-
 ## Configuring Claude Code
 
-### Step 1: Add Swift DDD MCP to Claude Desktop Config
+Already covered in [Quick Start](#quick-start)! Just add the MCP server config and restart Claude Code.
 
-Edit your `claude_desktop_config.json`:
+To verify it's working, ask Claude:
+> What MCP tools do you have available?
 
-```json
-{
-  "mcpServers": {
-    "ddd-swift": {
-      "command": "ddd-swift",
-      "args": ["serve"]
-    }
-  }
-}
-```
-
-If you didn't install globally, use the full path:
-
-```json
-{
-  "mcpServers": {
-    "ddd-swift": {
-      "command": "node",
-      "args": ["/absolute/path/to/ddd-swift/dist/cli.js", "serve"]
-    }
-  }
-}
-```
-
-**macOS location:**
-```
-~/Library/Application Support/Claude/claude_desktop_config.json
-```
-
-**Linux location:**
-```
-~/.config/Claude/claude_desktop_config.json
-```
-
-**Windows location:**
-```
-%APPDATA%\Claude\claude_desktop_config.json
-```
-
-### Step 2: Restart Claude Code
-
-After updating the config:
-
-1. Quit Claude Code completely
-2. Restart Claude Code
-3. Open your Xcode project directory
-
-### Step 3: Verify MCP Tools Are Available
-
-In Claude Code, you can verify the tools are loaded:
-
-```
-You: What MCP tools do you have available?
-
-Claude: I have access to the following ddd-swift tools:
-- list_aggregates
-- describe_aggregate
-- query_dependencies
-- get_model_stats
-```
+You should see: `list_aggregates`, `describe_aggregate`, `query_dependencies`, `get_model_stats`
 
 ---
 
@@ -447,33 +258,31 @@ Claude: I have access to the following ddd-swift tools:
 ### 1. Keep the Model Updated
 
 **Automatic (Recommended):**
-- Install the git post-commit hook
-- Model updates on every commit
+- Say "yes" when `npx ddd-swift init` asks about installing the git hook
+- Model updates automatically on every commit
 
 **Manual:**
 ```bash
-ddd-swift update
+npx ddd-swift analyze
 ```
 
 Run this after:
 - Creating new files
 - Renaming files
 - Changing architecture patterns
-- Before starting a Claude Code session
+- Before starting a Claude Code session (if not using git hook)
 
 ### 2. Structure Your Questions for Claude
 
-**❌ Bad (Claude reads everything):**
+The `.claude/CLAUDE.md` file created by `init` already tells Claude to use the MCP tools, but you can be explicit:
+
+**Better:**
 > "Show me all the screens in the app"
 
-**✅ Good (Claude uses MCP tools):**
+**Best:**
 > "Use the ddd-swift tools to list all screens, then describe the Game screen"
 
-**❌ Bad:**
-> "How is the audio system implemented?"
-
-**✅ Good:**
-> "Use ddd-swift to find the Audio service aggregate and its dependencies"
+Claude should automatically prefer MCP tools thanks to the CLAUDE.md instructions, but being explicit never hurts!
 
 ### 3. Naming Conventions
 
@@ -642,7 +451,7 @@ Shall I proceed with the refactoring?
 
 ### Model Not Updating
 
-**Symptoms:** Running `ddd-swift update` shows "No changes detected" even after adding files.
+**Symptoms:** Running `npx ddd-swift analyze` shows "No changes detected" even after adding files.
 
 **Solutions:**
 1. Check file names follow conventions (`*View.swift`, `*ViewModel.swift`)
@@ -696,12 +505,12 @@ Shall I proceed with the refactoring?
 
 ### Performance Issues
 
-**Symptoms:** `ddd-swift update` is slow on large projects.
+**Symptoms:** `npx ddd-swift analyze` is slow on large projects.
 
 **Solutions:**
 1. Add directories to skip (already skipped: `node_modules`, `.build`, `DerivedData`, `Pods`)
 2. Consider excluding generated code directories
-3. Run updates less frequently (remove git hook, run manually)
+3. Run updates less frequently (skip git hook during init, run manually as needed)
 
 ---
 
@@ -709,7 +518,7 @@ Shall I proceed with the refactoring?
 
 ### Custom Hook Scripts
 
-You can create custom hooks that run ddd-swift update with additional logic:
+You can modify `.git/hooks/post-commit` to add custom logic:
 
 ```bash
 #!/bin/bash
@@ -718,7 +527,7 @@ You can create custom hooks that run ddd-swift update with additional logic:
 # Only update if Swift files changed
 if git diff --name-only HEAD~1 HEAD | grep -q "\.swift$"; then
     echo "Swift files changed, updating model..."
-    ddd-swift update
+    npx ddd-swift analyze
 else
     echo "No Swift files changed, skipping model update"
 fi
@@ -745,17 +554,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install ddd-swift
-        run: |
-          npm install -g pnpm
-          git clone https://github.com/yourorg/ddd-swift
-          cd ddd-swift
-          pnpm install
-          pnpm run build
-          pnpm link --global
-
       - name: Generate model
-        run: ddd-swift update
+        run: npx ddd-swift analyze
 
       - name: Check for architecture violations
         run: |
@@ -768,16 +568,21 @@ jobs:
 If you have multiple Xcode projects (iOS + watchOS + Widget):
 
 ```bash
+# Initialize all projects
+npx ddd-swift init ./iOS
+npx ddd-swift init ./watchOS
+npx ddd-swift init ./Widget
+
 # Update all projects
-ddd-swift update ./iOS
-ddd-swift update ./watchOS
-ddd-swift update ./Widget
+npx ddd-swift analyze ./iOS
+npx ddd-swift analyze ./watchOS
+npx ddd-swift analyze ./Widget
 
 # Or create a script
 #!/bin/bash
 for dir in iOS watchOS Widget; do
     echo "Updating $dir..."
-    ddd-swift update ./$dir
+    npx ddd-swift analyze ./$dir
 done
 ```
 
@@ -785,11 +590,11 @@ done
 
 ## Next Steps
 
-1. **Set up your project** following the steps above
-2. **Generate the initial model**: `ddd-swift update`
-3. **Configure Claude Code** with the MCP server
-4. **Try a test session** with Claude asking it to explore your codebase
-5. **Iterate on patterns** to improve aggregate detection
+1. Run `npx ddd-swift init` in your Xcode project
+2. Configure Claude Code with the MCP server
+3. Restart Claude Code
+4. Ask Claude to explore your codebase using the ddd-swift tools
+5. Refine your code patterns to match the recommended conventions
 
 ## Getting Help
 
@@ -810,44 +615,25 @@ Here's a complete step-by-step for a new project:
 # 2. Navigate to project
 cd MyApp
 
-# 3. Install ddd-swift globally (one-time)
-cd ~/Downloads/ddd-swift
-pnpm install && pnpm run build && pnpm link --global
+# 3. Run interactive setup (does everything!)
+npx ddd-swift init
 
-# 4. Back to your project
-cd ~/Developer/MyApp
+# 4. Configure Claude Desktop
+# Edit: ~/Library/Application Support/Claude/claude_desktop_config.json
+# Add:
+{
+  "mcpServers": {
+    "ddd-swift": {
+      "command": "npx",
+      "args": ["ddd-swift", "serve"]
+    }
+  }
+}
 
-# 5. Create .claude directory
-mkdir .claude
+# 5. Restart Claude Code
 
-# 6. Add CLAUDE.md
-cat > .claude/CLAUDE.md << 'EOF'
-# MyApp
-
-Swift/iOS app using MVVM + SwiftUI.
-
-Use ddd-swift MCP tools before reading files:
-- get_model_stats
-- list_aggregates
-- describe_aggregate
-- query_dependencies
-EOF
-
-# 7. Generate initial model
-ddd-swift update
-
-# 8. Set up git hook
-cp ~/Downloads/ddd-swift/hooks/post-commit .git/hooks/
-chmod +x .git/hooks/post-commit
-
-# 9. Add to .gitignore
-echo ".ddd/" >> .gitignore
-
-# 10. Configure Claude Desktop (edit the JSON file)
-# Add ddd-swift MCP server to claude_desktop_config.json
-
-# 11. Restart Claude Code
-
-# 12. Open project in Claude Code
+# 6. Open project in Claude Code
 # You're ready to go!
 ```
+
+That's it! The `init` command handles all the setup automatically.
