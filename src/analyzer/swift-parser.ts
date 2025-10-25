@@ -1,0 +1,301 @@
+import * as fs from 'fs';
+
+/**
+ * Types of Swift files we can detect
+ */
+export type FileType = 'View' | 'ViewModel' | 'Service' | 'Model' | 'Unknown';
+
+/**
+ * Property detected in a Swift file
+ */
+export interface SwiftProperty {
+  name: string;
+  type: string;
+  propertyWrapper?: string;
+}
+
+/**
+ * Method detected in a Swift file
+ */
+export interface SwiftMethod {
+  name: string;
+  signature: string;
+  isAsync: boolean;
+}
+
+/**
+ * Result of analyzing a Swift file
+ */
+export interface FileAnalysis {
+  path: string;
+  fileType: FileType;
+  name: string;
+  imports: string[];
+  properties: SwiftProperty[];
+  methods: SwiftMethod[];
+  protocols: string[];
+  conformances: string[];
+  dependencies: string[];
+}
+
+/**
+ * Check if content represents a SwiftUI View
+ */
+export function isView(content: string): boolean {
+  // Look for struct/class conforming to View protocol
+  const viewConformance = /(?:struct|class)\s+\w+\s*:\s*(?:\w+,\s*)*View/;
+  // Look for SwiftUI import
+  const hasSwiftUIImport = /import\s+SwiftUI/;
+  // Look for body property
+  const hasBody = /var\s+body\s*:\s*some\s+View/;
+
+  return viewConformance.test(content) && (hasSwiftUIImport.test(content) || hasBody.test(content));
+}
+
+/**
+ * Check if content represents a ViewModel
+ */
+export function isViewModel(content: string): boolean {
+  // Look for ObservableObject conformance
+  const hasObservableObject = /:\s*(?:\w+,\s*)*ObservableObject/;
+  // Look for @Observable macro (Swift 5.9+)
+  const hasObservableMacro = /@Observable\s+(?:class|actor)/;
+  // Look for ViewModel in name
+  const hasViewModelName = /(?:class|actor)\s+\w*ViewModel/;
+
+  return (
+    hasObservableObject.test(content) ||
+    hasObservableMacro.test(content) ||
+    hasViewModelName.test(content)
+  );
+}
+
+/**
+ * Check if content represents a Service
+ */
+export function isService(content: string): boolean {
+  // Look for protocol definition with Service in name
+  const hasServiceProtocol = /protocol\s+\w*Service(?:Protocol)?\w*/;
+  // Look for class/actor with Service in name
+  const hasServiceClass = /(?:class|actor)\s+\w*Service\w*/;
+
+  return hasServiceProtocol.test(content) || hasServiceClass.test(content);
+}
+
+/**
+ * Check if content represents a Model
+ */
+export function isModel(content: string): boolean {
+  // Look for Codable conformance
+  const hasCodable = /:\s*(?:\w+,\s*)*(?:Codable|Decodable|Encodable)/;
+  // Look for struct/class that might be a model (not View, ViewModel, or Service)
+  const isStructOrClass = /(?:struct|class)\s+\w+/;
+
+  if (!isStructOrClass.test(content)) {
+    return false;
+  }
+
+  // Exclude if it's a View, ViewModel, or Service
+  if (isView(content) || isViewModel(content) || isService(content)) {
+    return false;
+  }
+
+  return hasCodable.test(content);
+}
+
+/**
+ * Extract the name of the main type from Swift content
+ */
+function extractTypeName(content: string, fileType: FileType): string {
+  let pattern: RegExp;
+
+  switch (fileType) {
+    case 'View':
+      pattern = /(?:struct|class)\s+(\w+)\s*:\s*(?:\w+,\s*)*View/;
+      break;
+    case 'ViewModel':
+      pattern = /(?:class|actor)\s+(\w+)/;
+      break;
+    case 'Service':
+      pattern = /(?:protocol|class|actor)\s+(\w+)/;
+      break;
+    case 'Model':
+      pattern = /(?:struct|class)\s+(\w+)/;
+      break;
+    default:
+      return 'Unknown';
+  }
+
+  const match = content.match(pattern);
+  return match ? match[1] : 'Unknown';
+}
+
+/**
+ * Extract imports from Swift content
+ */
+function extractImports(content: string): string[] {
+  const importPattern = /import\s+(\w+)/g;
+  const imports: string[] = [];
+  let match;
+
+  while ((match = importPattern.exec(content)) !== null) {
+    imports.push(match[1]);
+  }
+
+  return imports;
+}
+
+/**
+ * Extract properties from Swift content
+ */
+function extractProperties(content: string, _fileType: FileType): SwiftProperty[] {
+  const properties: SwiftProperty[] = [];
+
+  // Match @State, @Published, @StateObject, @ObservedObject, @Observable properties
+  const propertyWrapperPattern =
+    /(@(?:State|Published|StateObject|ObservedObject|Observable|Binding|Environment|EnvironmentObject))\s+(?:private\s+|public\s+|internal\s+)?var\s+(\w+)\s*:\s*([^=\n{]+)/g;
+  let match;
+
+  while ((match = propertyWrapperPattern.exec(content)) !== null) {
+    properties.push({
+      name: match[2].trim(),
+      type: match[3].trim(),
+      propertyWrapper: match[1],
+    });
+  }
+
+  // Also match regular properties (let/var without property wrappers)
+  const regularPropertyPattern = /(?:let|var)\s+(\w+)\s*:\s*([^=\n{]+)/g;
+  while ((match = regularPropertyPattern.exec(content)) !== null) {
+    const name = match[1].trim();
+    const type = match[2].trim();
+
+    // Skip if already captured with property wrapper
+    if (!properties.some((p) => p.name === name)) {
+      properties.push({
+        name,
+        type,
+      });
+    }
+  }
+
+  return properties;
+}
+
+/**
+ * Extract method signatures from Swift content
+ */
+function extractMethods(content: string): SwiftMethod[] {
+  const methods: SwiftMethod[] = [];
+
+  // Match function definitions
+  const methodPattern =
+    /func\s+(\w+)\s*(<[^>]+>)?\s*\([^)]*\)\s*(async\s*)?(?:throws\s*)?(?:->\s*[^{]+)?/g;
+  let match;
+
+  while ((match = methodPattern.exec(content)) !== null) {
+    methods.push({
+      name: match[1],
+      signature: match[0],
+      isAsync: !!match[3],
+    });
+  }
+
+  return methods;
+}
+
+/**
+ * Extract protocol definitions from Swift content
+ */
+function extractProtocols(content: string): string[] {
+  const protocols: string[] = [];
+  const protocolPattern = /protocol\s+(\w+)/g;
+  let match;
+
+  while ((match = protocolPattern.exec(content)) !== null) {
+    protocols.push(match[1]);
+  }
+
+  return protocols;
+}
+
+/**
+ * Extract protocol conformances from Swift content
+ */
+function extractConformances(content: string): string[] {
+  const conformances: string[] = [];
+  const conformancePattern = /(?:struct|class|actor|enum)\s+\w+\s*:\s*([^{]+)/g;
+  let match;
+
+  while ((match = conformancePattern.exec(content)) !== null) {
+    const conformanceList = match[1].split(',').map((c) => c.trim());
+    conformances.push(...conformanceList);
+  }
+
+  return conformances;
+}
+
+/**
+ * Extract dependencies from property types and imports
+ */
+function extractDependencies(content: string, properties: SwiftProperty[]): string[] {
+  const dependencies = new Set<string>();
+
+  // Extract from property types (look for custom types that might be services/dependencies)
+  for (const prop of properties) {
+    // Match types that end with "Service", "Manager", "Repository", etc.
+    const dependencyPattern = /(\w+(?:Service|Manager|Repository|Provider|Handler|Controller))/;
+    const match = prop.type.match(dependencyPattern);
+    if (match) {
+      dependencies.add(match[1]);
+    }
+  }
+
+  return Array.from(dependencies);
+}
+
+/**
+ * Analyze a Swift file and extract structural information
+ * @param path Path to the Swift file
+ * @returns FileAnalysis or null if file cannot be read
+ */
+export function analyzeSwiftFile(path: string): FileAnalysis | null {
+  try {
+    const content = fs.readFileSync(path, 'utf-8');
+
+    // Determine file type
+    let fileType: FileType = 'Unknown';
+    if (isView(content)) {
+      fileType = 'View';
+    } else if (isViewModel(content)) {
+      fileType = 'ViewModel';
+    } else if (isService(content)) {
+      fileType = 'Service';
+    } else if (isModel(content)) {
+      fileType = 'Model';
+    }
+
+    const name = extractTypeName(content, fileType);
+    const imports = extractImports(content);
+    const properties = extractProperties(content, fileType);
+    const methods = extractMethods(content);
+    const protocols = extractProtocols(content);
+    const conformances = extractConformances(content);
+    const dependencies = extractDependencies(content, properties);
+
+    return {
+      path,
+      fileType,
+      name,
+      imports,
+      properties,
+      methods,
+      protocols,
+      conformances,
+      dependencies,
+    };
+  } catch (error) {
+    console.error(`Error analyzing file ${path}:`, error);
+    return null;
+  }
+}

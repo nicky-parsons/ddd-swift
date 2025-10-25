@@ -1,0 +1,212 @@
+{
+  "aggregates": [
+    {
+      "type": "Screen",
+      "name": "Game",
+      "files": [
+        "/examples/sample-ios-project/GameView.swift",
+        "/examples/sample-ios-project/GameViewModel.swift"
+      ],
+      "dependencies": [
+        "AudioService"
+      ],
+      "metadata": {
+        "viewCount": 1,
+        "viewModelCount": 1
+      },
+      "view": "/examples/sample-ios-project/GameView.swift",
+      "viewModel": "/examples/sample-ios-project/GameViewModel.swift",
+      "state": [
+        {
+          "name": "isPlaying",
+          "type": "Bool",
+          "propertyWrapper": "@State"
+        },
+        {
+          "name": "score",
+          "type": "Int",
+          "propertyWrapper": "@Published"
+        },
+        {
+          "name": "currentWord",
+          "type": "String",
+          "propertyWrapper": "@Published"
+        }
+      ]
+    },
+    {
+      "type": "Screen",
+      "name": "Settings",
+      "files": [
+        "/examples/sample-ios-project/SettingsView.swift",
+        "/examples/sample-ios-project/SettingsViewModel.swift"
+      ],
+      "dependencies": [],
+      "metadata": {
+        "viewCount": 1,
+        "viewModelCount": 1
+      },
+      "view": "/examples/sample-ios-project/SettingsView.swift",
+      "viewModel": "/examples/sample-ios-project/SettingsViewModel.swift",
+      "state": [
+        {
+          "name": "isDarkMode",
+          "type": "Bool",
+          "propertyWrapper": "@Published"
+        }
+      ]
+    },
+    {
+      "type": "Screen",
+      "name": "Results",
+      "files": [
+        "/examples/sample-ios-project/ResultsView.swift"
+      ],
+      "dependencies": [
+        "Game"
+      ],
+      "metadata": {
+        "viewCount": 1,
+        "viewModelCount": 0
+      },
+      "view": "/examples/sample-ios-project/ResultsView.swift",
+      "state": []
+    },
+    {
+      "type": "Service",
+      "name": "Audio",
+      "files": [
+        "/examples/sample-ios-project/AudioServiceProtocol.swift",
+        "/examples/sample-ios-project/AudioService.swift"
+      ],
+      "dependencies": [],
+      "metadata": {
+        "hasProtocol": true,
+        "methodCount": 2
+      },
+      "protocol": "/examples/sample-ios-project/AudioServiceProtocol.swift",
+      "implementation": "/examples/sample-ios-project/AudioService.swift",
+      "methods": [
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "sound",
+              "type": "String"
+            }
+          ],
+          "returnType": "Void",
+          "isAsync": false
+        },
+        {
+          "name": "stop",
+          "parameters": [],
+          "returnType": "Void",
+          "isAsync": false
+        }
+      ]
+    },
+    {
+      "type": "Service",
+      "name": "Network",
+      "files": [
+        "/examples/sample-ios-project/NetworkService.swift"
+      ],
+      "dependencies": [],
+      "metadata": {
+        "hasProtocol": false,
+        "methodCount": 3
+      },
+      "implementation": "/examples/sample-ios-project/NetworkService.swift",
+      "methods": [
+        {
+          "name": "fetch",
+          "parameters": [],
+          "returnType": "Data",
+          "isAsync": true
+        },
+        {
+          "name": "post",
+          "parameters": [],
+          "returnType": "Data",
+          "isAsync": true
+        },
+        {
+          "name": "delete",
+          "parameters": [],
+          "returnType": "Void",
+          "isAsync": true
+        }
+      ]
+    },
+    {
+      "type": "Model",
+      "name": "User",
+      "files": [
+        "/examples/sample-ios-project/User.swift"
+      ],
+      "dependencies": [],
+      "metadata": {
+        "propertyCount": 3,
+        "conformances": [
+          "Codable",
+          "Identifiable"
+        ]
+      },
+      "properties": [
+        {
+          "name": "id",
+          "type": "String",
+          "isOptional": false
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "isOptional": false
+        },
+        {
+          "name": "email",
+          "type": "String",
+          "isOptional": true
+        }
+      ],
+      "relationships": [],
+      "conformances": [
+        "Codable",
+        "Identifiable"
+      ]
+    },
+    {
+      "type": "Model",
+      "name": "Word",
+      "files": [
+        "/examples/sample-ios-project/Word.swift"
+      ],
+      "dependencies": [],
+      "metadata": {
+        "propertyCount": 2,
+        "conformances": [
+          "Codable"
+        ]
+      },
+      "properties": [
+        {
+          "name": "text",
+          "type": "String",
+          "isOptional": false
+        },
+        {
+          "name": "difficulty",
+          "type": "Int",
+          "isOptional": false
+        }
+      ],
+      "relationships": [],
+      "conformances": [
+        "Codable"
+      ]
+    }
+  ],
+  "lastUpdated": "2024-01-01T00:00:00.000Z",
+  "projectPath": "/examples/sample-ios-project"
+}

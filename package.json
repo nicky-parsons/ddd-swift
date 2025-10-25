@@ -1,0 +1,71 @@
+{
+  "name": "swift-ddd-mcp",
+  "version": "1.0.0",
+  "description": "Domain-Driven Design MCP server for Swift/iOS projects",
+  "main": "./dist/index.js",
+  "type": "module",
+  "bin": {
+    "swift-ddd": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "hooks",
+    "templates",
+    "scripts",
+    "README.md",
+    "USAGE.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "test": "vitest",
+    "test:ci": "vitest run",
+    "lint": "eslint src/**/*.ts tests/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts tests/**/*.ts --fix",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "pnpm run build && pnpm run lint && pnpm test:ci"
+  },
+  "keywords": [
+    "mcp",
+    "swift",
+    "ios",
+    "ddd",
+    "domain-driven-design",
+    "model-context-protocol",
+    "claude",
+    "swiftui",
+    "mvvm",
+    "code-analysis"
+  ],
+  "author": "parsons <accounts@mment.co>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nicky-parsons/swift-ddd-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nicky-parsons/swift-ddd-mcp/issues"
+  },
+  "homepage": "https://github.com/nicky-parsons/swift-ddd-mcp#readme",
+  "packageManager": "pnpm@10.18.2",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.38.0",
+    "@types/node": "^24.9.1",
+    "@typescript-eslint/eslint-plugin": "^8.46.2",
+    "@typescript-eslint/parser": "^8.46.2",
+    "eslint": "^9.38.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.4",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.2",
+    "vitest": "^4.0.3"
+  }
+}
