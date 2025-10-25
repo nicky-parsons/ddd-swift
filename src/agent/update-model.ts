@@ -38,7 +38,7 @@ export function updateModel(projectPath: string): void {
       // If there's no old model, we need to save the initial model even if empty
       if (!oldModel) {
         saveModel(projectPath, newModel);
-        logger.success(`Initial model saved to ${projectPath}/.swift-ddd/model.json`);
+        logger.success(`Initial model saved to ${projectPath}/.ddd/model.json`);
       } else {
         logger.success('No changes detected');
       }
@@ -75,7 +75,7 @@ export function updateModel(projectPath: string): void {
 
     // Save updated model
     saveModel(projectPath, newModel);
-    logger.success(`\nModel saved to ${projectPath}/.swift-ddd/model.json`);
+    logger.success(`\nModel saved to ${projectPath}/.ddd/model.json`);
 
     // Print summary
     const screenCount = aggregates.filter((a) => a.type === 'Screen').length;

@@ -40,7 +40,7 @@ pnpm run typecheck  # Type check without emitting
 pnpm run serve
 
 # Update model for a Swift project
-pnpm exec swift-ddd update
+pnpm exec ddd-swift update
 ```
 
 ## Architecture
@@ -63,7 +63,7 @@ pnpm exec swift-ddd update
    - Extracts structural information (@State, @Published, protocols, etc.)
 
 4. **Model Storage** (`src/model/`)
-   - JSON-based storage in `.swift-ddd/model.json` within target projects
+   - JSON-based storage in `.ddd/model.json` within target projects
    - Type-safe domain model (ProjectModel, Aggregates)
 
 ### Domain Model Types
@@ -129,9 +129,9 @@ Add to `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "swift-ddd": {
+    "ddd-swift": {
       "command": "node",
-      "args": ["/absolute/path/to/swift-ddd-mcp/dist/cli.js", "serve"]
+      "args": ["/absolute/path/to/ddd-swift/dist/cli.js", "serve"]
     }
   }
 }
@@ -146,7 +146,7 @@ cp hooks/post-commit .git/hooks/
 chmod +x .git/hooks/post-commit
 ```
 
-The hook runs `pnpm exec swift-ddd update` after each commit.
+The hook runs `pnpm exec ddd-swift update` after each commit.
 
 ## Implementation Phases
 

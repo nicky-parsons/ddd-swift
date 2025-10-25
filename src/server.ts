@@ -20,7 +20,7 @@ class SwiftDDDServer {
   constructor() {
     this.server = new Server(
       {
-        name: 'swift-ddd-mcp',
+        name: 'ddd-swift',
         version: '1.0.0',
       },
       {
@@ -42,7 +42,7 @@ class SwiftDDDServer {
 
     if (!this.model) {
       console.error(
-        `No Swift DDD model found in ${cwd}. Run 'swift-ddd update' to generate the model.`
+        `No DDD model found in ${cwd}. Run 'ddd-swift update' to generate the model.`
       );
     }
   }
@@ -131,7 +131,7 @@ class SwiftDDDServer {
           content: [
             {
               type: 'text',
-              text: 'Error: No Swift DDD model found. Run "swift-ddd update" first.',
+              text: 'Error: No DDD model found. Run "ddd-swift update" first.',
             },
           ],
         };
@@ -351,7 +351,7 @@ class SwiftDDDServer {
     const transport = new StdioServerTransport();
     await this.server.connect(transport);
 
-    console.error('Swift DDD MCP server running on stdio');
+    console.error('DDD Swift MCP server running on stdio');
   }
 }
 

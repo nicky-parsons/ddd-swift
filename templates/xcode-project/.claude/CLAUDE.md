@@ -68,7 +68,7 @@ The MCP tools give you the structural overview without reading every file.
 The model is automatically kept in sync via git hooks. If you need to manually update:
 
 ```bash
-swift-ddd update
+ddd-swift update
 ```
 
 Run this after:
@@ -105,7 +105,7 @@ YourApp/
 │   ├── User.swift
 │   ├── Word.swift
 │   └── GameSession.swift
-└── .swift-ddd/
+└── .ddd/
     └── model.json (generated)
 ```
 
@@ -114,20 +114,20 @@ YourApp/
 ### Adding a New Screen
 
 1. Create `*View.swift` and `*ViewModel.swift` files
-2. Run `swift-ddd update` (or let git hook do it)
+2. Run `ddd-swift update` (or let git hook do it)
 3. The new screen will appear as a Screen aggregate
 
 ### Adding a New Service
 
 1. Create `*ServiceProtocol.swift` for the interface
 2. Create `*Service.swift` for the implementation
-3. Run `swift-ddd update`
+3. Run `ddd-swift update`
 4. The new service will appear as a Service aggregate
 
 ### Adding a New Model
 
 1. Create a `struct` or `class` conforming to `Codable`
-2. Run `swift-ddd update`
+2. Run `ddd-swift update`
 3. The new model will appear as a Model aggregate
 
 ## Testing
@@ -165,7 +165,7 @@ When writing tests:
 
 If the model seems out of sync:
 ```bash
-swift-ddd update
+ddd-swift update
 ```
 
 If aggregates aren't grouping correctly:
@@ -174,6 +174,6 @@ If aggregates aren't grouping correctly:
 - Check files are actual `.swift` files
 
 If Claude isn't using MCP tools:
-- Explicitly ask: "Use the swift-ddd tools to..."
+- Explicitly ask: "Use the ddd-swift tools to..."
 - Restart Claude Code if tools aren't available
 - Check MCP server configuration in Claude desktop config

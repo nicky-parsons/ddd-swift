@@ -6,7 +6,7 @@ import type { ProjectModel, ScreenAggregate, ServiceAggregate } from '../src/mod
 
 describe('Model Storage', () => {
   const testProjectPath = path.join(process.cwd(), 'test-project');
-  const modelDir = path.join(testProjectPath, '.swift-ddd');
+  const modelDir = path.join(testProjectPath, '.ddd');
   const modelPath = path.join(modelDir, 'model.json');
 
   beforeEach(() => {
@@ -142,7 +142,7 @@ describe('Model Storage', () => {
     expect(loadedModel2?.aggregates[0].dependencies).toContain('ThemeService');
   });
 
-  it('should create .swift-ddd directory if it does not exist', () => {
+  it('should create .ddd directory if it does not exist', () => {
     const model: ProjectModel = {
       aggregates: [],
       lastUpdated: new Date().toISOString(),

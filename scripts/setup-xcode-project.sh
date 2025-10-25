@@ -87,7 +87,7 @@ fi
 if [ "$SETUP_CLAUDE" = true ]; then
     print_header "Step 2: Setting up CLAUDE.md"
 
-    # Find the swift-ddd-mcp installation
+    # Find the ddd-swift installation
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     TEMPLATE_DIR="$SCRIPT_DIR/../templates/xcode-project/.claude"
 
@@ -116,21 +116,21 @@ if [ "$SETUP_CLAUDE" = true ]; then
     fi
 fi
 
-# 3. Add .swift-ddd to .gitignore
+# 3. Add .ddd to .gitignore
 print_header "Step 3: Updating .gitignore"
 
 if [ -f ".gitignore" ]; then
-    if grep -q "\.swift-ddd/" .gitignore; then
-        print_info ".swift-ddd already in .gitignore"
+    if grep -q "\.ddd/" .gitignore; then
+        print_info ".ddd already in .gitignore"
     else
         echo "" >> .gitignore
         echo "# Swift DDD MCP generated files" >> .gitignore
-        echo ".swift-ddd/" >> .gitignore
-        print_success "Added .swift-ddd/ to .gitignore"
+        echo ".ddd/" >> .gitignore
+        print_success "Added .ddd/ to .gitignore"
     fi
 else
-    echo ".swift-ddd/" > .gitignore
-    print_success "Created .gitignore with .swift-ddd/"
+    echo ".ddd/" > .gitignore
+    print_success "Created .gitignore with .ddd/"
 fi
 
 # 4. Check for git repository
@@ -151,7 +151,7 @@ if [ -d ".git" ]; then
             print_success "Installed post-commit hook"
         else
             print_warning "post-commit hook template not found"
-            print_info "You can manually copy it from swift-ddd-mcp/hooks/post-commit"
+            print_info "You can manually copy it from ddd-swift/hooks/post-commit"
         fi
     else
         print_info "Skipping git hook installation"
@@ -168,18 +168,18 @@ else
     fi
 fi
 
-# 5. Check for swift-ddd command
-print_header "Step 5: Checking swift-ddd installation"
+# 5. Check for ddd-swift command
+print_header "Step 5: Checking ddd-swift installation"
 
-if command -v swift-ddd >/dev/null 2>&1; then
-    print_success "swift-ddd command found"
-    SWIFT_DDD_CMD="swift-ddd"
+if command -v ddd-swift >/dev/null 2>&1; then
+    print_success "ddd-swift command found"
+    SWIFT_DDD_CMD="ddd-swift"
 elif command -v pnpm >/dev/null 2>&1; then
-    print_warning "swift-ddd not in PATH, will use pnpm exec"
-    SWIFT_DDD_CMD="pnpm exec swift-ddd"
+    print_warning "ddd-swift not in PATH, will use pnpm exec"
+    SWIFT_DDD_CMD="pnpm exec ddd-swift"
 else
-    print_error "swift-ddd not found and pnpm not available"
-    print_info "Please install swift-ddd-mcp first"
+    print_error "ddd-swift not found and pnpm not available"
+    print_info "Please install ddd-swift first"
     exit 1
 fi
 
@@ -192,8 +192,8 @@ if [[ ! "$response" =~ ^[Nn]$ ]]; then
     $SWIFT_DDD_CMD update
     print_success "Model generated"
 
-    if [ -f ".swift-ddd/model.json" ]; then
-        AGGREGATE_COUNT=$(grep -o '"type":' .swift-ddd/model.json | wc -l)
+    if [ -f ".ddd/model.json" ]; then
+        AGGREGATE_COUNT=$(grep -o '"type":' .ddd/model.json | wc -l)
         print_info "Found $AGGREGATE_COUNT aggregate(s) in your project"
     fi
 else
@@ -207,20 +207,20 @@ echo -e "${GREEN}Your project is now configured for Swift DDD MCP!${NC}\n"
 
 echo "What was set up:"
 print_success ".claude/CLAUDE.md created with project instructions"
-print_success ".swift-ddd/ added to .gitignore"
+print_success ".ddd/ added to .gitignore"
 if [ -f ".git/hooks/post-commit" ]; then
     print_success "Git post-commit hook installed"
 fi
-if [ -f ".swift-ddd/model.json" ]; then
+if [ -f ".ddd/model.json" ]; then
     print_success "Initial model generated"
 fi
 
 echo -e "\n${YELLOW}Next steps:${NC}"
-echo "  1. Configure Claude Code to use swift-ddd MCP server"
+echo "  1. Configure Claude Code to use ddd-swift MCP server"
 echo "     Edit: ~/Library/Application Support/Claude/claude_desktop_config.json"
 echo "     Add:"
-echo '     "swift-ddd": {'
-echo '       "command": "swift-ddd",'
+echo '     "ddd-swift": {'
+echo '       "command": "ddd-swift",'
 echo '       "args": ["serve"]'
 echo '     }'
 echo ""
@@ -228,7 +228,7 @@ echo "  2. Restart Claude Code"
 echo ""
 echo "  3. Open this project in Claude Code"
 echo ""
-echo "  4. Ask Claude to explore your project using swift-ddd tools!"
+echo "  4. Ask Claude to explore your project using ddd-swift tools!"
 echo ""
 
 print_info "See USAGE.md for detailed usage instructions"

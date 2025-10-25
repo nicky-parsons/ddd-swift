@@ -1,4 +1,4 @@
-# Swift DDD MCP
+# DDD Swift
 
 Domain-Driven Design Model Context Protocol server for Swift/iOS projects.
 
@@ -26,7 +26,7 @@ This MCP server analyzes Swift/iOS codebases and builds a structural domain mode
 
 ```bash
 # Clone or navigate to the project directory
-cd swift-ddd-mcp
+cd ddd-swift
 
 # Install dependencies
 pnpm install
@@ -46,22 +46,22 @@ Scan your Swift project and generate the domain model:
 
 ```bash
 # From within your Swift project directory
-swift-ddd analyze
+ddd-swift analyze
 
 # Or specify a path
-swift-ddd analyze /path/to/swift/project
+ddd-swift analyze /path/to/swift/project
 ```
 
 This will:
 - Scan all `.swift` files recursively
 - Detect Views, ViewModels, Services, and Models
 - Group related files into Aggregates
-- Save the model to `.swift-ddd/model.json`
+- Save the model to `.ddd/model.json`
 
 ### 2. Start the MCP Server
 
 ```bash
-swift-ddd serve
+ddd-swift serve
 ```
 
 The server runs on stdio and exposes 4 tools for querying the model.
@@ -73,9 +73,9 @@ Add to your `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "swift-ddd": {
+    "ddd-swift": {
       "command": "node",
-      "args": ["/absolute/path/to/swift-ddd-mcp/dist/cli.js", "serve"]
+      "args": ["/absolute/path/to/ddd-swift/dist/cli.js", "serve"]
     }
   }
 }
@@ -86,8 +86,8 @@ Or if installed globally:
 ```json
 {
   "mcpServers": {
-    "swift-ddd": {
-      "command": "swift-ddd",
+    "ddd-swift": {
+      "command": "ddd-swift",
       "args": ["serve"]
     }
   }
@@ -239,7 +239,7 @@ Dependencies are inferred from:
 
 ### Model Storage
 
-The model is stored in `.swift-ddd/model.json` at your project root. This file should be added to `.gitignore` as it's generated from your code.
+The model is stored in `.ddd/model.json` at your project root. This file should be added to `.gitignore` as it's generated from your code.
 
 ## Development
 
@@ -290,7 +290,7 @@ pnpm run build
 ## Project Structure
 
 ```
-swift-ddd-mcp/
+ddd-swift/
 ├── src/
 │   ├── model/
 │   │   ├── types.ts       # Domain model type definitions
@@ -308,7 +308,7 @@ swift-ddd-mcp/
 │   └── server.test.ts     # Integration tests
 ├── examples/
 │   └── sample-ios-project/
-│       └── .swift-ddd/
+│       └── .ddd/
 │           └── model.json # Example model
 └── dist/                  # Compiled JavaScript
 ```

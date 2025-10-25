@@ -23,12 +23,12 @@ async function serveCommand(): Promise<void> {
  */
 function showHelp(): void {
   console.log(`
-Swift DDD MCP - Domain-Driven Design Model Context Protocol for Swift
+DDD Swift - Domain-Driven Design Model Context Protocol for Swift
 
 Usage:
-  swift-ddd analyze [path]    Analyze Swift project and update model
-  swift-ddd serve              Start MCP server
-  swift-ddd help               Show this help message
+  ddd-swift analyze [path]    Analyze Swift project and update model
+  ddd-swift serve              Start MCP server
+  ddd-swift help               Show this help message
 
 Commands:
   analyze [path]  Scan Swift files, build aggregates, and save model
@@ -38,9 +38,9 @@ Commands:
                   Reads model from current directory
 
 Examples:
-  swift-ddd analyze
-  swift-ddd analyze /path/to/swift/project
-  swift-ddd serve
+  ddd-swift analyze
+  ddd-swift analyze /path/to/swift/project
+  ddd-swift serve
 `);
 }
 

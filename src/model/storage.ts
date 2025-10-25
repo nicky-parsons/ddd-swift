@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { ProjectModel } from './types.js';
 
-const MODEL_DIR = '.swift-ddd';
+const MODEL_DIR = '.ddd';
 const MODEL_FILE = 'model.json';
 
 /**

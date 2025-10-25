@@ -5,26 +5,26 @@
 
 echo "Updating Swift DDD model..."
 
-# Check if swift-ddd is available
-if command -v swift-ddd &> /dev/null; then
-    swift-ddd update
-elif command -v node &> /dev/null && [ -f "node_modules/.bin/swift-ddd" ]; then
+# Check if ddd-swift is available
+if command -v ddd-swift &> /dev/null; then
+    ddd-swift update
+elif command -v node &> /dev/null && [ -f "node_modules/.bin/ddd-swift" ]; then
     # Use local installation
-    node node_modules/.bin/swift-ddd update
+    node node_modules/.bin/ddd-swift update
 elif command -v pnpm &> /dev/null; then
     # Use pnpm exec
-    pnpm exec swift-ddd update
+    pnpm exec ddd-swift update
 elif command -v npx &> /dev/null; then
     # Use npx
-    npx swift-ddd update
+    npx ddd-swift update
 else
-    echo "Warning: swift-ddd command not found. Model not updated."
+    echo "Warning: ddd-swift command not found. Model not updated."
     exit 0
 fi
 
 # Stage the updated model file if it changed
-if [ -f ".swift-ddd/model.json" ]; then
-    git add .swift-ddd/model.json 2>/dev/null || true
+if [ -f ".ddd/model.json" ]; then
+    git add .ddd/model.json 2>/dev/null || true
 fi
 
 echo "Swift DDD model updated successfully"

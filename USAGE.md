@@ -26,8 +26,8 @@ This guide explains how to set up a new or existing Xcode project to work with S
 ### Installation
 
 ```bash
-# Clone/download swift-ddd-mcp
-cd swift-ddd-mcp
+# Clone/download ddd-swift
+cd ddd-swift
 
 # Install dependencies
 pnpm install
@@ -46,14 +46,14 @@ pnpm link --global
 cd /path/to/YourApp
 
 # Run the setup script
-/path/to/swift-ddd-mcp/scripts/setup-xcode-project.sh
+/path/to/ddd-swift/scripts/setup-xcode-project.sh
 
 # Follow the prompts
 ```
 
 The setup script will:
 - Create `.claude/CLAUDE.md` with instructions for Claude
-- Add `.swift-ddd/` to `.gitignore`
+- Add `.ddd/` to `.gitignore`
 - Install git post-commit hook (optional)
 - Generate initial model
 
@@ -64,10 +64,10 @@ The setup script will:
 cd /path/to/YourApp
 
 # Generate initial model
-swift-ddd analyze
+ddd-swift analyze
 
 # Verify model was created
-cat .swift-ddd/model.json
+cat .ddd/model.json
 ```
 
 ---
@@ -234,7 +234,7 @@ YourApp/
 │   ├── User.swift
 │   ├── Word.swift
 │   └── GameSession.swift
-└── .swift-ddd/
+└── .ddd/
     └── model.json
 ```
 
@@ -251,12 +251,12 @@ If you're starting a new project or refactoring an existing one:
 3. **Make Models Codable**: Use `Codable` for data models
 4. **Consistent Naming**: Follow `*View`, `*ViewModel`, `*Service` conventions
 
-### Step 2: Add `.swift-ddd` to `.gitignore`
+### Step 2: Add `.ddd` to `.gitignore`
 
 The model file is generated from your code, so you generally don't want to commit it:
 
 ```bash
-echo ".swift-ddd/" >> .gitignore
+echo ".ddd/" >> .gitignore
 ```
 
 **However**, you might want to commit it if:
@@ -270,7 +270,7 @@ This keeps the model automatically updated as you commit code:
 
 ```bash
 # Copy the post-commit hook
-cp /path/to/swift-ddd-mcp/hooks/post-commit .git/hooks/
+cp /path/to/ddd-swift/hooks/post-commit .git/hooks/
 
 # Make it executable
 chmod +x .git/hooks/post-commit
@@ -346,11 +346,11 @@ Args: { "aggregateName": "Game" }
 - Use protocol extensions for default implementations
 - Follow SwiftUI best practices (single responsibility views, view composition)
 
-## Running swift-ddd
+## Running ddd-swift
 
 To update the model after code changes:
 ```bash
-swift-ddd update
+ddd-swift update
 ```
 
 The model should stay in sync automatically via git hooks.
@@ -363,8 +363,8 @@ Create `.claude/hooks.json` to automatically update the model when Claude makes 
 ```json
 {
   "hooks": {
-    "onFileChange": "swift-ddd update",
-    "onProjectOpen": "swift-ddd update"
+    "onFileChange": "ddd-swift update",
+    "onProjectOpen": "ddd-swift update"
   }
 }
 ```
@@ -382,8 +382,8 @@ Edit your `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "swift-ddd": {
-      "command": "swift-ddd",
+    "ddd-swift": {
+      "command": "ddd-swift",
       "args": ["serve"]
     }
   }
@@ -395,9 +395,9 @@ If you didn't install globally, use the full path:
 ```json
 {
   "mcpServers": {
-    "swift-ddd": {
+    "ddd-swift": {
       "command": "node",
-      "args": ["/absolute/path/to/swift-ddd-mcp/dist/cli.js", "serve"]
+      "args": ["/absolute/path/to/ddd-swift/dist/cli.js", "serve"]
     }
   }
 }
@@ -433,7 +433,7 @@ In Claude Code, you can verify the tools are loaded:
 ```
 You: What MCP tools do you have available?
 
-Claude: I have access to the following swift-ddd tools:
+Claude: I have access to the following ddd-swift tools:
 - list_aggregates
 - describe_aggregate
 - query_dependencies
@@ -452,7 +452,7 @@ Claude: I have access to the following swift-ddd tools:
 
 **Manual:**
 ```bash
-swift-ddd update
+ddd-swift update
 ```
 
 Run this after:
@@ -467,13 +467,13 @@ Run this after:
 > "Show me all the screens in the app"
 
 **✅ Good (Claude uses MCP tools):**
-> "Use the swift-ddd tools to list all screens, then describe the Game screen"
+> "Use the ddd-swift tools to list all screens, then describe the Game screen"
 
 **❌ Bad:**
 > "How is the audio system implemented?"
 
 **✅ Good:**
-> "Use swift-ddd to find the Audio service aggregate and its dependencies"
+> "Use ddd-swift to find the Audio service aggregate and its dependencies"
 
 ### 3. Naming Conventions
 
@@ -550,7 +550,7 @@ The analyzer can detect the first pattern via type annotations.
 ### Example Session 1: Understanding Project Structure
 
 ```
-You: I'm new to this codebase. Can you give me an overview using swift-ddd?
+You: I'm new to this codebase. Can you give me an overview using ddd-swift?
 
 Claude: *Uses get_model_stats*
 
@@ -591,7 +591,7 @@ Based on your architecture, I recommend:
 3. Add a Screen: `AchievementsView.swift` + `AchievementsViewModel.swift`
 4. Update GameViewModel to depend on AchievementService
 
-After I create these files, run `swift-ddd update` to update the model.
+After I create these files, run `ddd-swift update` to update the model.
 
 You: Go ahead and create them
 
@@ -599,7 +599,7 @@ Claude: *Creates the files*
 
 Done! Now run:
 ```bash
-swift-ddd update
+ddd-swift update
 ```
 
 This will add:
@@ -642,7 +642,7 @@ Shall I proceed with the refactoring?
 
 ### Model Not Updating
 
-**Symptoms:** Running `swift-ddd update` shows "No changes detected" even after adding files.
+**Symptoms:** Running `ddd-swift update` shows "No changes detected" even after adding files.
 
 **Solutions:**
 1. Check file names follow conventions (`*View.swift`, `*ViewModel.swift`)
@@ -652,12 +652,12 @@ Shall I proceed with the refactoring?
 
 ### Claude Not Using MCP Tools
 
-**Symptoms:** Claude reads files directly instead of using swift-ddd tools.
+**Symptoms:** Claude reads files directly instead of using ddd-swift tools.
 
 **Solutions:**
 1. Verify MCP server is configured in `claude_desktop_config.json`
 2. Restart Claude Code after config changes
-3. Explicitly ask Claude to use the tools: "Use the swift-ddd tools to..."
+3. Explicitly ask Claude to use the tools: "Use the ddd-swift tools to..."
 4. Add `.claude/CLAUDE.md` with instructions
 5. Check Claude Code logs for MCP connection errors
 
@@ -679,24 +679,24 @@ Shall I proceed with the refactoring?
 **Solutions:**
 1. Verify hook is executable: `chmod +x .git/hooks/post-commit`
 2. Check hook file location: `.git/hooks/post-commit` (no extension)
-3. Verify `swift-ddd` command is available in PATH
+3. Verify `ddd-swift` command is available in PATH
 4. Check hook output for errors: commits should show update messages
 5. Test manually: `.git/hooks/post-commit`
 
 ### MCP Server Won't Start
 
-**Symptoms:** Claude Code can't connect to swift-ddd MCP server.
+**Symptoms:** Claude Code can't connect to ddd-swift MCP server.
 
 **Solutions:**
 1. Verify Node.js version: `node --version` (need >= 22.20.0)
-2. Check swift-ddd builds: `pnpm run build`
-3. Test CLI directly: `swift-ddd serve`
+2. Check ddd-swift builds: `pnpm run build`
+3. Test CLI directly: `ddd-swift serve`
 4. Check path in config is absolute, not relative
 5. Look at Claude Code logs for error messages
 
 ### Performance Issues
 
-**Symptoms:** `swift-ddd update` is slow on large projects.
+**Symptoms:** `ddd-swift update` is slow on large projects.
 
 **Solutions:**
 1. Add directories to skip (already skipped: `node_modules`, `.build`, `DerivedData`, `Pods`)
@@ -709,7 +709,7 @@ Shall I proceed with the refactoring?
 
 ### Custom Hook Scripts
 
-You can create custom hooks that run swift-ddd update with additional logic:
+You can create custom hooks that run ddd-swift update with additional logic:
 
 ```bash
 #!/bin/bash
@@ -718,7 +718,7 @@ You can create custom hooks that run swift-ddd update with additional logic:
 # Only update if Swift files changed
 if git diff --name-only HEAD~1 HEAD | grep -q "\.swift$"; then
     echo "Swift files changed, updating model..."
-    swift-ddd update
+    ddd-swift update
 else
     echo "No Swift files changed, skipping model update"
 fi
@@ -745,17 +745,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install swift-ddd
+      - name: Install ddd-swift
         run: |
           npm install -g pnpm
-          git clone https://github.com/yourorg/swift-ddd-mcp
-          cd swift-ddd-mcp
+          git clone https://github.com/yourorg/ddd-swift
+          cd ddd-swift
           pnpm install
           pnpm run build
           pnpm link --global
 
       - name: Generate model
-        run: swift-ddd update
+        run: ddd-swift update
 
       - name: Check for architecture violations
         run: |
@@ -769,15 +769,15 @@ If you have multiple Xcode projects (iOS + watchOS + Widget):
 
 ```bash
 # Update all projects
-swift-ddd update ./iOS
-swift-ddd update ./watchOS
-swift-ddd update ./Widget
+ddd-swift update ./iOS
+ddd-swift update ./watchOS
+ddd-swift update ./Widget
 
 # Or create a script
 #!/bin/bash
 for dir in iOS watchOS Widget; do
     echo "Updating $dir..."
-    swift-ddd update ./$dir
+    ddd-swift update ./$dir
 done
 ```
 
@@ -786,7 +786,7 @@ done
 ## Next Steps
 
 1. **Set up your project** following the steps above
-2. **Generate the initial model**: `swift-ddd update`
+2. **Generate the initial model**: `ddd-swift update`
 3. **Configure Claude Code** with the MCP server
 4. **Try a test session** with Claude asking it to explore your codebase
 5. **Iterate on patterns** to improve aggregate detection
@@ -810,8 +810,8 @@ Here's a complete step-by-step for a new project:
 # 2. Navigate to project
 cd MyApp
 
-# 3. Install swift-ddd globally (one-time)
-cd ~/Downloads/swift-ddd-mcp
+# 3. Install ddd-swift globally (one-time)
+cd ~/Downloads/ddd-swift
 pnpm install && pnpm run build && pnpm link --global
 
 # 4. Back to your project
@@ -826,7 +826,7 @@ cat > .claude/CLAUDE.md << 'EOF'
 
 Swift/iOS app using MVVM + SwiftUI.
 
-Use swift-ddd MCP tools before reading files:
+Use ddd-swift MCP tools before reading files:
 - get_model_stats
 - list_aggregates
 - describe_aggregate
@@ -834,17 +834,17 @@ Use swift-ddd MCP tools before reading files:
 EOF
 
 # 7. Generate initial model
-swift-ddd update
+ddd-swift update
 
 # 8. Set up git hook
-cp ~/Downloads/swift-ddd-mcp/hooks/post-commit .git/hooks/
+cp ~/Downloads/ddd-swift/hooks/post-commit .git/hooks/
 chmod +x .git/hooks/post-commit
 
 # 9. Add to .gitignore
-echo ".swift-ddd/" >> .gitignore
+echo ".ddd/" >> .gitignore
 
 # 10. Configure Claude Desktop (edit the JSON file)
-# Add swift-ddd MCP server to claude_desktop_config.json
+# Add ddd-swift MCP server to claude_desktop_config.json
 
 # 11. Restart Claude Code
 
