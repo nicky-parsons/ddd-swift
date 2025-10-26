@@ -206,10 +206,18 @@ function extractImports(content: string): string[] {
 }
 
 /**
+ * Check if content has @Observable macro at class/actor level
+ */
+function hasObservableMacro(content: string): boolean {
+  return /@Observable\s+(?:class|actor)/.test(content);
+}
+
+/**
  * Extract properties from Swift content
  */
-function extractProperties(content: string, _fileType: FileType): SwiftProperty[] {
+function extractProperties(content: string, fileType: FileType): SwiftProperty[] {
   const properties: SwiftProperty[] = [];
+  const isObservableClass = hasObservableMacro(content);
 
   // Match @State, @Published, @StateObject, @ObservedObject, @Observable properties
   const propertyWrapperPattern =
@@ -224,13 +232,34 @@ function extractProperties(content: string, _fileType: FileType): SwiftProperty[
     });
   }
 
-  // Also match regular properties (let/var without property wrappers)
-  const regularPropertyPattern = /(?:let|var)\s+(\w+)\s*:\s*([^=\n{]+)/g;
-  while ((match = regularPropertyPattern.exec(content)) !== null) {
+  // Match regular var properties (mutable state for @Observable classes)
+  // Only match var (not let), and exclude computed properties (those with { after type)
+  const varPropertyPattern = /\bvar\s+(\w+)\s*:\s*([^=\n{]+?)(?=\s*[=\n{])/g;
+  while ((match = varPropertyPattern.exec(content)) !== null) {
     const name = match[1].trim();
     const type = match[2].trim();
 
     // Skip if already captured with property wrapper
+    if (!properties.some((p) => p.name === name)) {
+      // For @Observable ViewModels, mark var properties as @Observable
+      const propertyWrapper =
+        isObservableClass && fileType === 'ViewModel' ? '@Observable' : undefined;
+
+      properties.push({
+        name,
+        type,
+        propertyWrapper,
+      });
+    }
+  }
+
+  // Also match let properties (constants) for completeness
+  const letPropertyPattern = /\blet\s+(\w+)\s*:\s*([^=\n{]+?)(?=\s*[=\n])/g;
+  while ((match = letPropertyPattern.exec(content)) !== null) {
+    const name = match[1].trim();
+    const type = match[2].trim();
+
+    // Skip if already captured
     if (!properties.some((p) => p.name === name)) {
       properties.push({
         name,
@@ -243,40 +272,119 @@ function extractProperties(content: string, _fileType: FileType): SwiftProperty[
 }
 
 /**
+ * Smart split parameters by comma, respecting nested structures and closure types
+ * Uses colon-counting: each parameter has exactly one colon at depth 0
+ */
+function smartSplitParameters(paramsString: string): string[] {
+  const params: string[] = [];
+  let current = '';
+  let depth = 0; // Track parentheses nesting
+  let inSquareBrackets = 0; // Track square brackets for arrays/dictionaries
+  let inAngleBrackets = 0; // Track angle brackets for generics
+  let colonCount = 0; // Count colons at depth 0 and outside brackets
+
+  for (let i = 0; i < paramsString.length; i++) {
+    const char = paramsString[i];
+    const prev = i > 0 ? paramsString[i - 1] : '';
+
+    if (char === '(') {
+      depth++;
+      current += char;
+    } else if (char === ')') {
+      depth--;
+      current += char;
+    } else if (char === '[') {
+      inSquareBrackets++;
+      current += char;
+    } else if (char === ']') {
+      inSquareBrackets--;
+      current += char;
+    } else if (char === '<' && prev !== '-') {
+      // Don't count < in -> as angle bracket
+      inAngleBrackets++;
+      current += char;
+    } else if (char === '>' && prev !== '-') {
+      // Don't count > in -> as angle bracket
+      inAngleBrackets--;
+      current += char;
+    } else if (char === ':' && depth === 0 && inSquareBrackets === 0 && inAngleBrackets === 0) {
+      // This is a parameter name:type separator
+      colonCount++;
+      current += char;
+    } else if (
+      char === ',' &&
+      depth === 0 &&
+      inSquareBrackets === 0 &&
+      inAngleBrackets === 0 &&
+      colonCount === 1
+    ) {
+      // This comma separates parameters (we've seen exactly one colon for this parameter)
+      if (current.trim()) {
+        params.push(current.trim());
+      }
+      current = '';
+      colonCount = 0; // Reset for next parameter
+    } else {
+      current += char;
+    }
+  }
+
+  // Add the last parameter
+  if (current.trim()) {
+    params.push(current.trim());
+  }
+
+  return params;
+}
+
+/**
  * Extract method signatures from Swift content
  */
 function extractMethods(content: string): SwiftMethod[] {
   const methods: SwiftMethod[] = [];
 
-  // Match function definitions with capturing groups for parameters and return type
-  const methodPattern =
-    /func\s+(\w+)\s*(?:<[^>]+>)?\s*\(([^)]*)\)\s*(async\s*)?(?:throws\s*)?(?:->\s*([^\s{]+))?/g;
-  let match;
+  // Match 'func' keyword followed by method name
+  const funcPattern = /func\s+(\w+)\s*(?:<[^>]+>)?\s*\(/g;
+  let funcMatch;
 
-  while ((match = methodPattern.exec(content)) !== null) {
-    const name = match[1];
-    const paramsString = match[2];
-    const isAsync = !!match[3];
-    const returnType = match[4]?.trim() || 'Void';
+  while ((funcMatch = funcPattern.exec(content)) !== null) {
+    const name = funcMatch[1];
+    const startPos = funcMatch.index + funcMatch[0].length - 1; // Position of opening (
+
+    // Find matching closing parenthesis for parameters
+    const paramsEnd = findMatchingParen(content, startPos);
+    if (paramsEnd === -1) continue;
+
+    const paramsString = content.substring(startPos + 1, paramsEnd);
+
+    // Look for async, throws, and return type after parameters
+    const afterParams = content.substring(paramsEnd + 1);
+    const signatureMatch = afterParams.match(/^\s*(async\s*)?(throws\s*)?(?:->\s*([^{\n]+))?/);
+
+    const isAsync = !!(signatureMatch && signatureMatch[1]);
+    const returnType = signatureMatch?.[3]?.trim() || 'Void';
 
     // Parse parameters
     const parameters: Array<{ name: string; type: string }> = [];
     if (paramsString && paramsString.trim()) {
-      // Split by comma, but be careful of nested generics
-      const paramMatches = paramsString.matchAll(
-        /(?:_\s+)?(\w+)\s*:\s*([^,]+?)(?=\s*(?:,|$))/g,
-      );
-      for (const paramMatch of paramMatches) {
-        parameters.push({
-          name: paramMatch[1].trim(),
-          type: paramMatch[2].trim(),
-        });
+      const params = smartSplitParameters(paramsString);
+      for (const param of params) {
+        const paramMatch = param.match(/(?:_\s+)?(\w+)\s*:\s*(.+)/);
+        if (paramMatch) {
+          parameters.push({
+            name: paramMatch[1].trim(),
+            type: paramMatch[2].trim(),
+          });
+        }
       }
     }
 
+    // Build signature for display
+    const signature = `func ${name}(${paramsString})${signatureMatch?.[1] || ''}${signatureMatch?.[2] || ''}${returnType !== 'Void' ? ' -> ' + returnType : ''}`;
+
     methods.push({
       name,
-      signature: match[0],
+      signature,
       parameters,
       returnType,
       isAsync,
@@ -284,6 +392,24 @@ function extractMethods(content: string): SwiftMethod[] {
   }
 
   return methods;
+}
+
+/**
+ * Find the matching closing parenthesis for an opening one
+ */
+function findMatchingParen(content: string, startPos: number): number {
+  let depth = 1;
+  for (let i = startPos + 1; i < content.length; i++) {
+    if (content[i] === '(') {
+      depth++;
+    } else if (content[i] === ')') {
+      depth--;
+      if (depth === 0) {
+        return i;
+      }
+    }
+  }
+  return -1;
 }
 
 /**
