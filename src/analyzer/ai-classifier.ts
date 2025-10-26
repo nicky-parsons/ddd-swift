@@ -93,15 +93,15 @@ export class AIClassifier {
    * Build the classification prompt
    */
   private buildClassificationPrompt(filePath: string, content: string): string {
-    return `You are a Swift/iOS code analyzer. Classify the following Swift file into ONE of these types:
+    return `You are a Swift/iOS code analyzer. Classify the following Swift file into EXACTLY ONE of these type names:
 
-**MVVM Core:**
+View, ViewModel, Component, Model, Service, Protocol, Repository, Coordinator, Manager, Provider, Factory, Adapter, Extension, Utility, Modifier, Style, Test, Mock
+
+Type descriptions:
 - View: Top-level screens/pages that are navigation destinations (full screen views)
 - ViewModel: ObservableObject or @Observable classes that manage state
 - Component: Reusable UI components (small View structs used to compose screens)
 - Model: Data models (Codable, Identifiable structs/classes)
-
-**Architecture Patterns:**
 - Service: Business logic services
 - Protocol: Protocol definitions (especially if that's the primary purpose of the file)
 - Repository: Data access layer (Core Data, Network, Cache)
@@ -110,21 +110,14 @@ export class AIClassifier {
 - Provider: Dependency providers
 - Factory: Object factories
 - Adapter: Adapters/wrappers for third-party libs
-
-**Infrastructure:**
 - Extension: Swift extensions
 - Utility: Helper functions, constants
 - Modifier: SwiftUI view modifiers
 - Style: ButtonStyle, TextFieldStyle, etc.
-
-**Testing:**
 - Test: Unit tests, UI tests
 - Mock: Mock objects for testing
 
-**Important distinctions:**
-1. View vs Component: Views are screens/pages (navigation destinations), Components are reusable pieces that compose screens
-2. Service vs Manager: Managers handle resources/state, Services handle business logic
-3. Protocol: Only if the file's primary purpose is defining a protocol (not just conforming to one)
+Important: You MUST respond with ONLY one of the exact type names listed above (View, ViewModel, Component, Model, Service, Protocol, Repository, Coordinator, Manager, Provider, Factory, Adapter, Extension, Utility, Modifier, Style, Test, or Mock).
 
 File path: ${filePath}
 
@@ -134,7 +127,7 @@ ${content.slice(0, 3000)} ${content.length > 3000 ? '... (truncated)' : ''}
 \`\`\`
 
 Respond in this EXACT format:
-TYPE: <type>
+TYPE: <one of the exact type names listed above>
 CONFIDENCE: <high|medium|low>
 REASONING: <1-2 sentence explanation>
 SUMMARY: <1 concise sentence describing what this does>`;

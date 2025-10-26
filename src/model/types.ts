@@ -75,6 +75,7 @@ export interface ViewModelAggregate extends Aggregate {
   type: 'ViewModel';
   relatedViews: string[]; // Views that use this ViewModel
   state: StateProperty[];
+  methods: ServiceMethod[]; // Methods available on the ViewModel
 }
 
 /**

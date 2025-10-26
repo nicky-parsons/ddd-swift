@@ -251,6 +251,13 @@ function buildViewModelAggregate(file: FileAnalysis): ViewModelAggregate {
     }
   }
 
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
+    isAsync: m.isAsync,
+  }));
+
   return {
     type: 'ViewModel',
     name: file.name,
@@ -260,6 +267,7 @@ function buildViewModelAggregate(file: FileAnalysis): ViewModelAggregate {
     summary: file.summary,
     relatedViews: [], // Will be populated later through relationship analysis
     state: stateProperties,
+    methods,
   };
 }
 

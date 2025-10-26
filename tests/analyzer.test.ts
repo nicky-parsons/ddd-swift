@@ -272,7 +272,15 @@ describe('Aggregate Building', () => {
           { name: 'score', type: 'Int', propertyWrapper: '@Published' },
           { name: 'currentWord', type: 'String', propertyWrapper: '@Published' },
         ],
-        methods: [{ name: 'startGame', signature: 'func startGame()', isAsync: false }],
+        methods: [
+          {
+            name: 'startGame',
+            signature: 'func startGame()',
+            parameters: [],
+            returnType: 'Void',
+            isAsync: false,
+          },
+        ],
         protocols: [],
         conformances: ['ObservableObject'],
         dependencies: ['AudioService'],
