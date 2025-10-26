@@ -1,9 +1,25 @@
 import type { FileAnalysis } from './swift-parser.js';
 import type {
   Aggregate,
-  ScreenAggregate,
+  ViewAggregate,
+  ViewModelAggregate,
+  ComponentAggregate,
   ServiceAggregate,
   ModelAggregate,
+  ProtocolAggregate,
+  RepositoryAggregate,
+  ManagerAggregate,
+  CoordinatorAggregate,
+  ProviderAggregate,
+  FactoryAggregate,
+  AdapterAggregate,
+  ExtensionAggregate,
+  UtilityAggregate,
+  ModifierAggregate,
+  StyleAggregate,
+  TestAggregate,
+  MockAggregate,
+  ScreenAggregate,
   StateProperty,
   ServiceMethod,
   ModelProperty,
@@ -188,6 +204,474 @@ function buildModelAggregate(file: FileAnalysis): ModelAggregate {
 }
 
 /**
+ * Build a ViewAggregate from a file analysis
+ */
+function buildViewAggregate(file: FileAnalysis): ViewAggregate {
+  const stateProperties: StateProperty[] = [];
+
+  for (const prop of file.properties) {
+    if (
+      prop.propertyWrapper &&
+      ['@State', '@StateObject', '@ObservedObject'].includes(prop.propertyWrapper)
+    ) {
+      stateProperties.push({
+        name: prop.name,
+        type: prop.type,
+        propertyWrapper: prop.propertyWrapper as '@State' | '@StateObject' | '@ObservedObject',
+      });
+    }
+  }
+
+  return {
+    type: 'View',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    viewModel: undefined, // Will be populated later through relationship analysis
+    components: [], // Will be populated later through relationship analysis
+    state: stateProperties,
+  };
+}
+
+/**
+ * Build a ViewModelAggregate from a file analysis
+ */
+function buildViewModelAggregate(file: FileAnalysis): ViewModelAggregate {
+  const stateProperties: StateProperty[] = [];
+
+  for (const prop of file.properties) {
+    if (prop.propertyWrapper && ['@Published', '@Observable'].includes(prop.propertyWrapper)) {
+      stateProperties.push({
+        name: prop.name,
+        type: prop.type,
+        propertyWrapper: prop.propertyWrapper as '@Published' | '@Observable',
+      });
+    }
+  }
+
+  return {
+    type: 'ViewModel',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    relatedViews: [], // Will be populated later through relationship analysis
+    state: stateProperties,
+  };
+}
+
+/**
+ * Build a ComponentAggregate from a file analysis
+ */
+function buildComponentAggregate(file: FileAnalysis): ComponentAggregate {
+  const stateProperties: StateProperty[] = [];
+
+  for (const prop of file.properties) {
+    if (prop.propertyWrapper) {
+      stateProperties.push({
+        name: prop.name,
+        type: prop.type,
+        propertyWrapper: prop.propertyWrapper as StateProperty['propertyWrapper'],
+      });
+    }
+  }
+
+  return {
+    type: 'Component',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    usedInViews: [], // Will be populated later through relationship analysis
+    state: stateProperties,
+  };
+}
+
+/**
+ * Build a ProtocolAggregate from a file analysis
+ */
+function buildProtocolAggregate(file: FileAnalysis): ProtocolAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  return {
+    type: 'Protocol',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports, protocols: file.protocols },
+    methods,
+    implementations: [], // Will be populated later through relationship analysis
+  };
+}
+
+/**
+ * Build a ServiceAggregate from a single file
+ */
+function buildServiceAggregateFromFile(file: FileAnalysis): ServiceAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  return {
+    type: 'Service',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    protocol: undefined,
+    implementation: file.path,
+    methods,
+  };
+}
+
+/**
+ * Build a RepositoryAggregate from a file analysis
+ */
+function buildRepositoryAggregate(file: FileAnalysis): RepositoryAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  // Detect data source from imports
+  let dataSource: RepositoryAggregate['dataSource'] = 'Unknown';
+  if (file.imports.includes('CoreData')) dataSource = 'CoreData';
+  else if (file.imports.some((i) => i.includes('Network') || i.includes('URLSession')))
+    dataSource = 'Network';
+  else if (file.imports.some((i) => i.includes('Cache'))) dataSource = 'Cache';
+
+  return {
+    type: 'Repository',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    protocol: undefined,
+    methods,
+    dataSource,
+  };
+}
+
+/**
+ * Build a ManagerAggregate from a file analysis
+ */
+function buildManagerAggregate(file: FileAnalysis): ManagerAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  // Try to extract managed resource from name (e.g., NetworkManager -> Network)
+  const managedResource = file.name.replace(/Manager$/, '');
+
+  return {
+    type: 'Manager',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    managedResource,
+    methods,
+  };
+}
+
+/**
+ * Build a CoordinatorAggregate from a file analysis
+ */
+function buildCoordinatorAggregate(file: FileAnalysis): CoordinatorAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  return {
+    type: 'Coordinator',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    managedViews: [], // Will be populated later through relationship analysis
+    methods,
+  };
+}
+
+/**
+ * Build a ProviderAggregate from a file analysis
+ */
+function buildProviderAggregate(file: FileAnalysis): ProviderAggregate {
+  return {
+    type: 'Provider',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    providedDependencies: file.dependencies,
+  };
+}
+
+/**
+ * Build a FactoryAggregate from a file analysis
+ */
+function buildFactoryAggregate(file: FileAnalysis): FactoryAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  // Extract created types from method return types (heuristic)
+  const createdTypes = file.methods
+    .filter((m) => m.name.startsWith('make') || m.name.startsWith('create'))
+    .map((m) => m.name.replace(/^(make|create)/, ''));
+
+  return {
+    type: 'Factory',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    createdTypes,
+    methods,
+  };
+}
+
+/**
+ * Build an AdapterAggregate from a file analysis
+ */
+function buildAdapterAggregate(file: FileAnalysis): AdapterAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  // Try to detect wrapped library from imports
+  const wrappedLibrary = file.imports.find((i) => !i.match(/^(Foundation|SwiftUI|UIKit|Combine)$/)) || 'Unknown';
+
+  return {
+    type: 'Adapter',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    wrappedLibrary,
+    methods,
+  };
+}
+
+/**
+ * Build an ExtensionAggregate from a file analysis
+ */
+function buildExtensionAggregate(file: FileAnalysis): ExtensionAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  const properties: ModelProperty[] = file.properties.map((p) => ({
+    name: p.name,
+    type: p.type,
+    isOptional: p.type.includes('?'),
+  }));
+
+  return {
+    type: 'Extension',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    extendedType: file.name, // This should be extracted from "extension TypeName"
+    methods,
+    properties,
+  };
+}
+
+/**
+ * Build a UtilityAggregate from a file analysis
+ */
+function buildUtilityAggregate(file: FileAnalysis): UtilityAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  const constants: ModelProperty[] = file.properties
+    .filter((p) => !p.propertyWrapper)
+    .map((p) => ({
+      name: p.name,
+      type: p.type,
+      isOptional: false,
+    }));
+
+  return {
+    type: 'Utility',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    methods,
+    constants,
+  };
+}
+
+/**
+ * Build a ModifierAggregate from a file analysis
+ */
+function buildModifierAggregate(file: FileAnalysis): ModifierAggregate {
+  return {
+    type: 'Modifier',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    modifierName: file.name,
+    appliesTo: 'View',
+  };
+}
+
+/**
+ * Build a StyleAggregate from a file analysis
+ */
+function buildStyleAggregate(file: FileAnalysis): StyleAggregate {
+  // Extract styled component from conformances (e.g., ButtonStyle -> Button)
+  const styledComponent =
+    file.conformances.find((c) => c.endsWith('Style'))?.replace(/Style$/, '') || 'Unknown';
+
+  return {
+    type: 'Style',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports, conformances: file.conformances },
+    styleName: file.name,
+    styledComponent,
+  };
+}
+
+/**
+ * Build a TestAggregate from a file analysis
+ */
+function buildTestAggregate(file: FileAnalysis): TestAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  // Detect test type from imports
+  let testType: TestAggregate['testType'] = 'Unit';
+  if (file.imports.includes('XCTest')) testType = 'Unit';
+  if (file.imports.includes('XCUITest')) testType = 'UI';
+
+  return {
+    type: 'Test',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    testType,
+    testedFiles: [], // Will be populated through analysis
+    testMethods: methods.filter((m) => m.name.startsWith('test')),
+  };
+}
+
+/**
+ * Build a MockAggregate from a file analysis
+ */
+function buildMockAggregate(file: FileAnalysis): MockAggregate {
+  const methods: ServiceMethod[] = file.methods.map((m) => ({
+    name: m.name,
+    parameters: [],
+    returnType: 'Void',
+    isAsync: m.isAsync,
+  }));
+
+  // Try to extract mocked type from name (e.g., MockUserService -> UserService)
+  const mockedType = file.name.replace(/^Mock/, '');
+
+  return {
+    type: 'Mock',
+    name: file.name,
+    files: [file.path],
+    dependencies: file.dependencies,
+    metadata: { imports: file.imports },
+    mockedType,
+    protocol: undefined,
+    methods,
+  };
+}
+
+/**
+ * Build a single aggregate from a file analysis
+ * @param analysis File analysis
+ * @returns Aggregate or null if cannot be built
+ */
+function buildSingleAggregate(analysis: FileAnalysis): Aggregate | null {
+  switch (analysis.fileType) {
+    case 'View':
+      return buildViewAggregate(analysis);
+    case 'ViewModel':
+      return buildViewModelAggregate(analysis);
+    case 'Component':
+      return buildComponentAggregate(analysis);
+    case 'Model':
+      return buildModelAggregate(analysis);
+    case 'Protocol':
+      return buildProtocolAggregate(analysis);
+    case 'Service':
+      return buildServiceAggregateFromFile(analysis);
+    case 'Repository':
+      return buildRepositoryAggregate(analysis);
+    case 'Manager':
+      return buildManagerAggregate(analysis);
+    case 'Coordinator':
+      return buildCoordinatorAggregate(analysis);
+    case 'Provider':
+      return buildProviderAggregate(analysis);
+    case 'Factory':
+      return buildFactoryAggregate(analysis);
+    case 'Adapter':
+      return buildAdapterAggregate(analysis);
+    case 'Extension':
+      return buildExtensionAggregate(analysis);
+    case 'Utility':
+      return buildUtilityAggregate(analysis);
+    case 'Modifier':
+      return buildModifierAggregate(analysis);
+    case 'Style':
+      return buildStyleAggregate(analysis);
+    case 'Test':
+      return buildTestAggregate(analysis);
+    case 'Mock':
+      return buildMockAggregate(analysis);
+    default:
+      return null;
+  }
+}
+
+/**
  * Build aggregates from file analyses
  * @param analyses Array of FileAnalysis results
  * @returns Array of Aggregate objects
@@ -195,30 +679,55 @@ function buildModelAggregate(file: FileAnalysis): ModelAggregate {
 export function buildAggregates(analyses: FileAnalysis[]): Aggregate[] {
   const aggregates: Aggregate[] = [];
 
-  // Separate models from other files (models don't group)
-  const models = analyses.filter((a) => a.fileType === 'Model');
-  const nonModels = analyses.filter((a) => a.fileType !== 'Model' && a.fileType !== 'Unknown');
+  // Build individual aggregates for each file
+  for (const analysis of analyses) {
+    if (analysis.fileType === 'Unknown') continue;
 
-  // Group non-model files by base name
-  const groups = groupByBaseName(nonModels);
+    const aggregate = buildSingleAggregate(analysis);
+    if (aggregate) {
+      aggregates.push(aggregate);
+    }
+  }
+
+  return aggregates;
+}
+
+/**
+ * Build aggregates with grouping (legacy behavior for View+ViewModel grouping)
+ * @param analyses Array of FileAnalysis results
+ * @returns Array of Aggregate objects
+ */
+export function buildAggregatesWithGrouping(analyses: FileAnalysis[]): Aggregate[] {
+  const aggregates: Aggregate[] = [];
+
+  // Files that should be grouped
+  const viewsAndViewModels = analyses.filter(
+    (a) => a.fileType === 'View' || a.fileType === 'ViewModel',
+  );
+  // Files that shouldn't be grouped
+  const otherFiles = analyses.filter(
+    (a) => a.fileType !== 'View' && a.fileType !== 'ViewModel' && a.fileType !== 'Unknown',
+  );
+
+  // Group Views and ViewModels by base name
+  const groups = groupByBaseName(viewsAndViewModels);
 
   for (const [baseName, files] of groups) {
     const hasView = files.some((f) => f.fileType === 'View');
     const hasViewModel = files.some((f) => f.fileType === 'ViewModel');
-    const hasService = files.some((f) => f.fileType === 'Service');
 
     if (hasView || hasViewModel) {
-      // Build Screen aggregate
+      // Build Screen aggregate (old behavior)
       aggregates.push(buildScreenAggregate(baseName, files));
-    } else if (hasService) {
-      // Build Service aggregate
-      aggregates.push(buildServiceAggregate(baseName, files));
     }
   }
 
-  // Build Model aggregates (one per model file)
-  for (const modelFile of models) {
-    aggregates.push(buildModelAggregate(modelFile));
+  // Build individual aggregates for other files
+  for (const analysis of otherFiles) {
+    const aggregate = buildSingleAggregate(analysis);
+    if (aggregate) {
+      aggregates.push(aggregate);
+    }
   }
 
   return aggregates;

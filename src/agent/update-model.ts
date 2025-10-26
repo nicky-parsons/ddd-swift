@@ -7,14 +7,23 @@ import type { ProjectModel } from '../model/types.js';
 
 /**
  * Update the project model by scanning Swift files and building aggregates
+ * Uses AI-powered classification via Claude Agent SDK
  * @param projectPath Root path of the Swift project
  */
-export function updateModel(projectPath: string): void {
-  logger.info(`Scanning Swift project at: ${projectPath}`);
+export async function updateModel(projectPath: string): Promise<void> {
+  await updateModelAsync(projectPath);
+}
+
+/**
+ * Async model update using AI-powered classification
+ * @param projectPath Root path of the Swift project
+ */
+async function updateModelAsync(projectPath: string): Promise<void> {
+  logger.info(`Scanning Swift project with AI at: ${projectPath}`);
 
   try {
-    // Scan all Swift files
-    const analyses = scanProject(projectPath);
+    // Scan all Swift files with AI classification
+    const analyses = await scanProject(projectPath);
     logger.info(`Found ${analyses.length} Swift files`);
 
     // Build aggregates
@@ -78,12 +87,16 @@ export function updateModel(projectPath: string): void {
     logger.success(`\nModel saved to ${projectPath}/.ddd/model.json`);
 
     // Print summary
-    const screenCount = aggregates.filter((a) => a.type === 'Screen').length;
+    const viewCount = aggregates.filter((a) => a.type === 'View').length;
+    const viewModelCount = aggregates.filter((a) => a.type === 'ViewModel').length;
+    const componentCount = aggregates.filter((a) => a.type === 'Component').length;
     const serviceCount = aggregates.filter((a) => a.type === 'Service').length;
     const modelCount = aggregates.filter((a) => a.type === 'Model').length;
 
     logger.info('\nCurrent totals:');
-    logger.info(`  Screens: ${screenCount}`);
+    logger.info(`  Views: ${viewCount}`);
+    logger.info(`  ViewModels: ${viewModelCount}`);
+    logger.info(`  Components: ${componentCount}`);
     logger.info(`  Services: ${serviceCount}`);
     logger.info(`  Models: ${modelCount}`);
     logger.info(`  Total: ${aggregates.length} aggregates`);

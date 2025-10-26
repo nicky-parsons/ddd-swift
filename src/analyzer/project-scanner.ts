@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { analyzeSwiftFile, type FileAnalysis } from './swift-parser.js';
+import { getClassifier } from './ai-classifier.js';
 
 /**
  * Recursively find all Swift files in a directory
@@ -44,19 +45,28 @@ function findSwiftFiles(dirPath: string, swiftFiles: string[] = []): string[] {
 }
 
 /**
- * Scan a Swift project and analyze all Swift files
+ * Scan a Swift project and analyze all Swift files using AI classification
  * @param projectPath Root path of the Swift project
- * @returns Array of FileAnalysis results for all Swift files
+ * @returns Promise of Array of FileAnalysis results for all Swift files
  */
-export function scanProject(projectPath: string): FileAnalysis[] {
+export async function scanProject(projectPath: string): Promise<FileAnalysis[]> {
   const swiftFiles = findSwiftFiles(projectPath);
   const analyses: FileAnalysis[] = [];
+  const classifier = getClassifier();
 
-  for (const filePath of swiftFiles) {
-    const analysis = analyzeSwiftFile(filePath);
+  // Process files in batches to avoid overwhelming the system
+  const BATCH_SIZE = 5;
 
-    if (analysis !== null) {
-      analyses.push(analysis);
+  for (let i = 0; i < swiftFiles.length; i += BATCH_SIZE) {
+    const batch = swiftFiles.slice(i, i + BATCH_SIZE);
+    const batchPromises = batch.map((filePath) => analyzeSwiftFile(filePath, classifier));
+
+    const batchResults = await Promise.all(batchPromises);
+
+    for (const analysis of batchResults) {
+      if (analysis !== null) {
+        analyses.push(analysis);
+      }
     }
   }
 

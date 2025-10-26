@@ -1,7 +1,7 @@
 import type {
   ProjectModel,
   Aggregate,
-  ScreenAggregate,
+  ViewAggregate,
   ServiceAggregate,
   ModelAggregate,
 } from '../model/types.js';
@@ -62,11 +62,11 @@ function compareAggregates(oldAgg: Aggregate, newAgg: Aggregate): string[] {
   }
 
   // Compare type-specific properties
-  if (oldAgg.type === 'Screen' && newAgg.type === 'Screen') {
-    const oldScreen = oldAgg as ScreenAggregate;
-    const newScreen = newAgg as ScreenAggregate;
-    const oldStateCount = oldScreen.state.length;
-    const newStateCount = newScreen.state.length;
+  if (oldAgg.type === 'View' && newAgg.type === 'View') {
+    const oldView = oldAgg as ViewAggregate;
+    const newView = newAgg as ViewAggregate;
+    const oldStateCount = oldView.state.length;
+    const newStateCount = newView.state.length;
 
     if (oldStateCount !== newStateCount) {
       changes.push(`State properties changed: ${oldStateCount} → ${newStateCount}`);

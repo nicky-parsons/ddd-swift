@@ -12,9 +12,10 @@ async function initCommand(projectPath: string = process.cwd()): Promise<void> {
 
 /**
  * Analyze a Swift project and update the model
+ * @param projectPath Path to the Swift project
  */
-function analyzeCommand(projectPath: string = process.cwd()): void {
-  updateModel(projectPath);
+async function analyzeCommand(projectPath: string = process.cwd()): Promise<void> {
+  await updateModel(projectPath);
 }
 
 /**
@@ -48,6 +49,7 @@ Commands:
                   Default path: current directory
 
   analyze [path]  Scan Swift files, build aggregates, and save model
+                  Uses AI-powered classification via Claude Agent SDK
                   Default path: current directory
 
   serve           Start the MCP server using stdio transport
@@ -56,11 +58,12 @@ Commands:
 Examples:
   npx ddd-swift init                      # Set up current directory
   npx ddd-swift init /path/to/MyApp       # Set up specific project
-  npx ddd-swift analyze                   # Analyze current project
+  npx ddd-swift analyze                   # Analyze current project with AI
+  npx ddd-swift analyze /path/to/project  # Analyze specific project
   npx ddd-swift serve                     # Start MCP server
 
   ddd-swift init                          # If installed globally
-  ddd-swift analyze /path/to/project
+  ddd-swift analyze
   ddd-swift serve
 `);
 }
@@ -84,7 +87,7 @@ async function main(): Promise<void> {
       case 'update': {
         // Support both 'analyze' and 'update' commands
         const projectPath = args[1] || process.cwd();
-        analyzeCommand(projectPath);
+        await analyzeCommand(projectPath);
         break;
       }
 

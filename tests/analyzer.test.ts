@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { isView, isViewModel, isService, isModel } from '../src/analyzer/swift-parser.js';
 import { buildAggregates } from '../src/analyzer/aggregate-builder.js';
 import type { FileAnalysis } from '../src/analyzer/swift-parser.js';
-import type { ScreenAggregate, ServiceAggregate, ModelAggregate } from '../src/model/types.js';
+import type { ScreenAggregate, ServiceAggregate, ModelAggregate, ViewAggregate } from '../src/model/types.js';
 
 describe('Swift Pattern Detection', () => {
   describe('isView', () => {
@@ -281,16 +281,19 @@ describe('Aggregate Building', () => {
 
     const aggregates = buildAggregates(analyses);
 
-    expect(aggregates).toHaveLength(1);
-    expect(aggregates[0].type).toBe('Screen');
-    expect(aggregates[0].name).toBe('Game');
-    expect(aggregates[0].files).toHaveLength(2);
+    // New behavior: View and ViewModel are separate aggregates
+    expect(aggregates).toHaveLength(2);
 
-    const screenAggregate = aggregates[0] as ScreenAggregate;
-    expect(screenAggregate.view).toBe('/test/GameView.swift');
-    expect(screenAggregate.viewModel).toBe('/test/GameViewModel.swift');
-    expect(screenAggregate.state).toHaveLength(3);
-    expect(screenAggregate.dependencies).toContain('AudioService');
+    const viewAggregate = aggregates.find(a => a.type === 'View');
+    const viewModelAggregate = aggregates.find(a => a.type === 'ViewModel');
+
+    expect(viewAggregate).toBeDefined();
+    expect(viewAggregate?.name).toBe('GameView');
+    expect(viewAggregate?.files).toHaveLength(1);
+
+    expect(viewModelAggregate).toBeDefined();
+    expect(viewModelAggregate?.name).toBe('GameViewModel');
+    expect(viewModelAggregate?.files).toHaveLength(1);
   });
 
   it('should build Service aggregate from protocol and implementation', () => {
@@ -327,14 +330,17 @@ describe('Aggregate Building', () => {
 
     const aggregates = buildAggregates(analyses);
 
-    expect(aggregates).toHaveLength(1);
-    expect(aggregates[0].type).toBe('Service');
-    expect(aggregates[0].name).toBe('Audio');
-    expect(aggregates[0].files).toHaveLength(2);
+    // New behavior: Each service file is a separate aggregate
+    expect(aggregates).toHaveLength(2);
+    expect(aggregates.every(a => a.type === 'Service')).toBe(true);
+    expect(aggregates.some(a => a.name === 'AudioServiceProtocol')).toBe(true);
+    expect(aggregates.some(a => a.name === 'AudioService')).toBe(true);
 
-    const serviceAggregate = aggregates[0] as ServiceAggregate;
-    expect(serviceAggregate.protocol).toBe('/test/AudioServiceProtocol.swift');
-    expect(serviceAggregate.implementation).toBe('/test/AudioService.swift');
+    // Each service has its own methods
+    const protocolAggregate = aggregates.find(a => a.name === 'AudioServiceProtocol') as ServiceAggregate;
+    const serviceAggregate = aggregates.find(a => a.name === 'AudioService') as ServiceAggregate;
+
+    expect(protocolAggregate.methods).toHaveLength(2);
     expect(serviceAggregate.methods).toHaveLength(2);
   });
 
@@ -419,8 +425,10 @@ describe('Aggregate Building', () => {
 
     const aggregates = buildAggregates(analyses);
 
-    expect(aggregates).toHaveLength(3);
-    expect(aggregates.filter((a) => a.type === 'Screen')).toHaveLength(1);
+    // New behavior: View and ViewModel are separate (2) + Service (1) + Model (1) = 4 total
+    expect(aggregates).toHaveLength(4);
+    expect(aggregates.filter((a) => a.type === 'View')).toHaveLength(1);
+    expect(aggregates.filter((a) => a.type === 'ViewModel')).toHaveLength(1);
     expect(aggregates.filter((a) => a.type === 'Service')).toHaveLength(1);
     expect(aggregates.filter((a) => a.type === 'Model')).toHaveLength(1);
   });
@@ -461,11 +469,11 @@ describe('Edge Cases', () => {
     const aggregates = buildAggregates(analyses);
 
     expect(aggregates).toHaveLength(1);
-    expect(aggregates[0].type).toBe('Screen');
-    expect(aggregates[0].name).toBe('Settings');
+    expect(aggregates[0].type).toBe('View');
+    expect(aggregates[0].name).toBe('SettingsView');
 
-    const screenAggregate = aggregates[0] as ScreenAggregate;
-    expect(screenAggregate.viewModel).toBeUndefined();
+    const viewAggregate = aggregates[0] as ViewAggregate;
+    expect(viewAggregate.viewModel).toBeUndefined();
   });
 
   it('should build aggregates with empty analyses array', () => {

@@ -303,7 +303,7 @@ class SwiftDDDServer {
     }
 
     const screenCount = this.model.aggregates.filter(
-      (a) => a.type === 'Screen'
+      (a) => a.type === 'Screen' || a.type === 'View'
     ).length;
     const serviceCount = this.model.aggregates.filter(
       (a) => a.type === 'Service'

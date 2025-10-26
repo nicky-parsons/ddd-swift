@@ -3,7 +3,35 @@ import * as fs from 'fs';
 /**
  * Types of Swift files we can detect
  */
-export type FileType = 'View' | 'ViewModel' | 'Service' | 'Model' | 'Unknown';
+export type FileType =
+  // MVVM Core
+  | 'View' // Top-level screens/pages (navigation destinations)
+  | 'ViewModel' // ObservableObject or @Observable classes
+  | 'Component' // Reusable UI components (smaller View structs)
+  | 'Model' // Data models (Codable, Identifiable)
+
+  // Architecture Patterns
+  | 'Service' // Business logic services
+  | 'Protocol' // Protocol definitions
+  | 'Repository' // Data access layer (Core Data, Network, Cache)
+  | 'Coordinator' // Navigation/flow control
+  | 'Manager' // State/resource managers (NetworkManager, CacheManager)
+  | 'Provider' // Dependency providers
+  | 'Factory' // Object factories
+  | 'Adapter' // Adapters/wrappers for third-party libs
+
+  // Infrastructure
+  | 'Extension' // Swift extensions
+  | 'Utility' // Helper functions, constants
+  | 'Modifier' // SwiftUI view modifiers
+  | 'Style' // ButtonStyle, TextFieldStyle, etc.
+
+  // Testing
+  | 'Test' // Unit tests, UI tests
+  | 'Mock' // Mock objects for testing
+
+  // Unknown
+  | 'Unknown';
 
 /**
  * Property detected in a Swift file
@@ -111,19 +139,48 @@ function extractTypeName(content: string, fileType: FileType): string {
 
   switch (fileType) {
     case 'View':
+    case 'Component':
       pattern = /(?:struct|class)\s+(\w+)\s*:\s*(?:\w+,\s*)*View/;
       break;
     case 'ViewModel':
       pattern = /(?:class|actor)\s+(\w+)/;
       break;
+    case 'Protocol':
+      pattern = /protocol\s+(\w+)/;
+      break;
     case 'Service':
-      pattern = /(?:protocol|class|actor)\s+(\w+)/;
+    case 'Repository':
+    case 'Manager':
+    case 'Provider':
+    case 'Coordinator':
+    case 'Factory':
+    case 'Adapter':
+      pattern = /(?:protocol|class|actor|struct)\s+(\w+)/;
       break;
     case 'Model':
       pattern = /(?:struct|class)\s+(\w+)/;
       break;
+    case 'Extension':
+      // For extensions, try to extract the type being extended
+      pattern = /extension\s+(\w+)/;
+      break;
+    case 'Modifier':
+      pattern = /struct\s+(\w+)\s*:\s*ViewModifier/;
+      break;
+    case 'Style':
+      pattern = /struct\s+(\w+)\s*:\s*\w+Style/;
+      break;
+    case 'Utility':
+      // For utilities, try to extract enum or struct name
+      pattern = /(?:enum|struct|class)\s+(\w+)/;
+      break;
+    case 'Test':
+    case 'Mock':
+      pattern = /(?:class|struct)\s+(\w+)/;
+      break;
     default:
-      return 'Unknown';
+      // Try to extract any type name
+      pattern = /(?:struct|class|actor|enum|protocol)\s+(\w+)/;
   }
 
   const match = content.match(pattern);
@@ -255,25 +312,21 @@ function extractDependencies(content: string, properties: SwiftProperty[]): stri
 }
 
 /**
- * Analyze a Swift file and extract structural information
+ * Analyze a Swift file using AI classification
  * @param path Path to the Swift file
+ * @param classifier AI classifier instance
  * @returns FileAnalysis or null if file cannot be read
  */
-export function analyzeSwiftFile(path: string): FileAnalysis | null {
+export async function analyzeSwiftFile(
+  path: string,
+  classifier: { classifyFile: (path: string, content: string) => Promise<{ fileType: FileType }> },
+): Promise<FileAnalysis | null> {
   try {
     const content = fs.readFileSync(path, 'utf-8');
 
-    // Determine file type
-    let fileType: FileType = 'Unknown';
-    if (isView(content)) {
-      fileType = 'View';
-    } else if (isViewModel(content)) {
-      fileType = 'ViewModel';
-    } else if (isService(content)) {
-      fileType = 'Service';
-    } else if (isModel(content)) {
-      fileType = 'Model';
-    }
+    // Use AI to classify
+    const classification = await classifier.classifyFile(path, content);
+    const fileType = classification.fileType;
 
     const name = extractTypeName(content, fileType);
     const imports = extractImports(content);

@@ -68,15 +68,54 @@ pnpm exec ddd-swift update
 
 ### Domain Model Types
 
-- **Aggregate**: Base type with name, files, dependencies, metadata
-- **ScreenAggregate**: View + ViewModel + optional Coordinator + state
-- **ServiceAggregate**: Protocol + implementation + methods
-- **ModelAggregate**: Data models with properties and relationships
-- **ProjectModel**: Container for all aggregates + metadata
+The system supports **20+ specialized aggregate types** covering the full Swift/iOS ecosystem:
+
+**MVVM Core:**
+- **ViewAggregate**: Top-level screens/pages (navigation destinations)
+- **ViewModelAggregate**: ObservableObject classes managing state
+- **ComponentAggregate**: Reusable UI components (building blocks)
+- **ModelAggregate**: Data models (Codable, Identifiable)
+
+**Architecture Patterns:**
+- **ProtocolAggregate**: Protocol definitions
+- **ServiceAggregate**: Business logic services
+- **RepositoryAggregate**: Data access layer (Core Data, Network, Cache)
+- **ManagerAggregate**: Resource/state managers
+- **CoordinatorAggregate**: Navigation/flow control
+- **ProviderAggregate**: Dependency providers
+- **FactoryAggregate**: Object factories
+- **AdapterAggregate**: Third-party library wrappers
+
+**Infrastructure:**
+- **ExtensionAggregate**: Swift extensions
+- **UtilityAggregate**: Helper functions and constants
+- **ModifierAggregate**: SwiftUI view modifiers
+- **StyleAggregate**: ButtonStyle, TextFieldStyle, etc.
+
+**Testing:**
+- **TestAggregate**: Unit tests, UI tests
+- **MockAggregate**: Mock objects for testing
+
+**Deprecated (backwards compatibility):**
+- **ScreenAggregate**: Legacy grouped View + ViewModel (use ViewAggregate instead)
+
+**ProjectModel**: Container for all aggregates + metadata
 
 ### Aggregate Boundaries
 
-The analyzer groups related files into aggregates:
+**Current Behavior (File-Based):**
+Each Swift file becomes its own aggregate:
+- `GameView.swift` → `ViewAggregate` named "GameView"
+- `GameViewModel.swift` → `ViewModelAggregate` named "GameViewModel"
+- `ButtonComponent.swift` → `ComponentAggregate` named "ButtonComponent"
+
+This approach properly models the reality that:
+- 10 small Component "Views" can compose into 1 actual screen View
+- ViewModels can be shared across multiple Views
+- Relationships are tracked via dependencies
+
+**Legacy Behavior (Optional):**
+Use `buildAggregatesWithGrouping()` to group related files:
 - `GameView.swift` + `GameViewModel.swift` → `ScreenAggregate` named "Game"
 - `AudioService.swift` + `AudioServiceProtocol.swift` → `ServiceAggregate` named "Audio"
 
@@ -91,6 +130,29 @@ Dependencies are inferred from imports and property types.
   - `@typescript-eslint/explicit-function-return-type`: warn
   - `@typescript-eslint/no-unused-vars`: error (except `_` prefix)
   - All prettier rules are errors
+
+## AI-Powered Classification
+
+The analyzer uses the **Claude Agent SDK** to intelligently classify files. This leverages the user's existing **Claude Code subscription** - no API keys needed!
+
+**Benefits:**
+- Accurately distinguishes between Views (screens) and Components (reusable UI pieces)
+- Handles edge cases and ambiguous file types
+- Detects all 20+ Swift/iOS patterns (Protocol, Factory, Adapter, etc.)
+
+**Usage:**
+```bash
+# Analyze project (AI classification is automatic)
+ddd-swift analyze
+
+# Or specify a path
+ddd-swift analyze /path/to/project
+```
+
+**How it works:**
+- Uses `query()` from `@anthropic-ai/claude-agent-sdk`
+- Processes files in batches of 5 for efficiency
+- No API key configuration required (uses Claude Code subscription)
 
 ## Swift Pattern Detection
 
