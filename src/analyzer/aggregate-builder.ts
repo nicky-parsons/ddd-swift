@@ -144,8 +144,8 @@ function buildServiceAggregate(baseName: string, files: FileAnalysis[]): Service
     for (const method of sourceFile.methods) {
       methods.push({
         name: method.name,
-        parameters: [], // Could be enhanced to parse parameters
-        returnType: 'Void', // Could be enhanced to parse return type
+        parameters: method.parameters.map((p) => ({ name: p.name, type: p.type })),
+        returnType: method.returnType,
         isAsync: method.isAsync,
       });
     }
@@ -228,6 +228,7 @@ function buildViewAggregate(file: FileAnalysis): ViewAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     viewModel: undefined, // Will be populated later through relationship analysis
     components: [], // Will be populated later through relationship analysis
     state: stateProperties,
@@ -256,6 +257,7 @@ function buildViewModelAggregate(file: FileAnalysis): ViewModelAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     relatedViews: [], // Will be populated later through relationship analysis
     state: stateProperties,
   };
@@ -283,6 +285,7 @@ function buildComponentAggregate(file: FileAnalysis): ComponentAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     usedInViews: [], // Will be populated later through relationship analysis
     state: stateProperties,
   };
@@ -294,8 +297,8 @@ function buildComponentAggregate(file: FileAnalysis): ComponentAggregate {
 function buildProtocolAggregate(file: FileAnalysis): ProtocolAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -316,8 +319,8 @@ function buildProtocolAggregate(file: FileAnalysis): ProtocolAggregate {
 function buildServiceAggregateFromFile(file: FileAnalysis): ServiceAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -327,6 +330,7 @@ function buildServiceAggregateFromFile(file: FileAnalysis): ServiceAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     protocol: undefined,
     implementation: file.path,
     methods,
@@ -339,8 +343,8 @@ function buildServiceAggregateFromFile(file: FileAnalysis): ServiceAggregate {
 function buildRepositoryAggregate(file: FileAnalysis): RepositoryAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -357,6 +361,7 @@ function buildRepositoryAggregate(file: FileAnalysis): RepositoryAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     protocol: undefined,
     methods,
     dataSource,
@@ -369,8 +374,8 @@ function buildRepositoryAggregate(file: FileAnalysis): RepositoryAggregate {
 function buildManagerAggregate(file: FileAnalysis): ManagerAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -383,6 +388,7 @@ function buildManagerAggregate(file: FileAnalysis): ManagerAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     managedResource,
     methods,
   };
@@ -394,8 +400,8 @@ function buildManagerAggregate(file: FileAnalysis): ManagerAggregate {
 function buildCoordinatorAggregate(file: FileAnalysis): CoordinatorAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -405,6 +411,7 @@ function buildCoordinatorAggregate(file: FileAnalysis): CoordinatorAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     managedViews: [], // Will be populated later through relationship analysis
     methods,
   };
@@ -420,6 +427,7 @@ function buildProviderAggregate(file: FileAnalysis): ProviderAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     providedDependencies: file.dependencies,
   };
 }
@@ -430,8 +438,8 @@ function buildProviderAggregate(file: FileAnalysis): ProviderAggregate {
 function buildFactoryAggregate(file: FileAnalysis): FactoryAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -446,6 +454,7 @@ function buildFactoryAggregate(file: FileAnalysis): FactoryAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     createdTypes,
     methods,
   };
@@ -457,8 +466,8 @@ function buildFactoryAggregate(file: FileAnalysis): FactoryAggregate {
 function buildAdapterAggregate(file: FileAnalysis): AdapterAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -471,6 +480,7 @@ function buildAdapterAggregate(file: FileAnalysis): AdapterAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     wrappedLibrary,
     methods,
   };
@@ -482,8 +492,8 @@ function buildAdapterAggregate(file: FileAnalysis): AdapterAggregate {
 function buildExtensionAggregate(file: FileAnalysis): ExtensionAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -499,6 +509,7 @@ function buildExtensionAggregate(file: FileAnalysis): ExtensionAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     extendedType: file.name, // This should be extracted from "extension TypeName"
     methods,
     properties,
@@ -511,8 +522,8 @@ function buildExtensionAggregate(file: FileAnalysis): ExtensionAggregate {
 function buildUtilityAggregate(file: FileAnalysis): UtilityAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -530,6 +541,7 @@ function buildUtilityAggregate(file: FileAnalysis): UtilityAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     methods,
     constants,
   };
@@ -545,6 +557,7 @@ function buildModifierAggregate(file: FileAnalysis): ModifierAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     modifierName: file.name,
     appliesTo: 'View',
   };
@@ -575,8 +588,8 @@ function buildStyleAggregate(file: FileAnalysis): StyleAggregate {
 function buildTestAggregate(file: FileAnalysis): TestAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -591,6 +604,7 @@ function buildTestAggregate(file: FileAnalysis): TestAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     testType,
     testedFiles: [], // Will be populated through analysis
     testMethods: methods.filter((m) => m.name.startsWith('test')),
@@ -603,8 +617,8 @@ function buildTestAggregate(file: FileAnalysis): TestAggregate {
 function buildMockAggregate(file: FileAnalysis): MockAggregate {
   const methods: ServiceMethod[] = file.methods.map((m) => ({
     name: m.name,
-    parameters: [],
-    returnType: 'Void',
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type })),
+    returnType: m.returnType,
     isAsync: m.isAsync,
   }));
 
@@ -617,6 +631,7 @@ function buildMockAggregate(file: FileAnalysis): MockAggregate {
     files: [file.path],
     dependencies: file.dependencies,
     metadata: { imports: file.imports },
+    summary: file.summary,
     mockedType,
     protocol: undefined,
     methods,

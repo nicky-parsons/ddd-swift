@@ -8,6 +8,7 @@ export interface ClassificationResult {
   fileType: FileType;
   confidence: 'high' | 'medium' | 'low';
   reasoning: string;
+  summary?: string; // Concise 1-sentence summary of what this file does
 }
 
 /**
@@ -135,7 +136,8 @@ ${content.slice(0, 3000)} ${content.length > 3000 ? '... (truncated)' : ''}
 Respond in this EXACT format:
 TYPE: <type>
 CONFIDENCE: <high|medium|low>
-REASONING: <1-2 sentence explanation>`;
+REASONING: <1-2 sentence explanation>
+SUMMARY: <1 concise sentence describing what this does>`;
   }
 
   /**
@@ -144,16 +146,19 @@ REASONING: <1-2 sentence explanation>`;
   private parseClassificationResponse(response: string): ClassificationResult {
     const typeMatch = response.match(/TYPE:\s*(\w+)/i);
     const confidenceMatch = response.match(/CONFIDENCE:\s*(high|medium|low)/i);
-    const reasoningMatch = response.match(/REASONING:\s*(.+?)(?:\n|$)/is);
+    const reasoningMatch = response.match(/REASONING:\s*(.+?)(?:\n|SUMMARY:|$)/is);
+    const summaryMatch = response.match(/SUMMARY:\s*(.+?)(?:\n|$)/is);
 
     const fileType = (typeMatch?.[1] || 'Unknown') as FileType;
     const confidence = (confidenceMatch?.[1] || 'low') as 'high' | 'medium' | 'low';
     const reasoning = reasoningMatch?.[1]?.trim() || 'No reasoning provided';
+    const summary = summaryMatch?.[1]?.trim();
 
     return {
       fileType,
       confidence,
       reasoning,
+      summary,
     };
   }
 

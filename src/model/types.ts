@@ -41,6 +41,7 @@ export interface Aggregate {
   files: string[];
   dependencies: string[];
   metadata: Record<string, unknown>;
+  summary?: string; // AI-generated concise summary of what this aggregate does
 }
 
 /**

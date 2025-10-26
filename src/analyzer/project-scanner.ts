@@ -54,11 +54,20 @@ export async function scanProject(projectPath: string): Promise<FileAnalysis[]> 
   const analyses: FileAnalysis[] = [];
   const classifier = getClassifier();
 
+  console.log(`[INFO] Found ${swiftFiles.length} Swift files to analyze`);
+
   // Process files in batches to avoid overwhelming the system
   const BATCH_SIZE = 5;
+  const totalBatches = Math.ceil(swiftFiles.length / BATCH_SIZE);
 
   for (let i = 0; i < swiftFiles.length; i += BATCH_SIZE) {
+    const batchNumber = Math.floor(i / BATCH_SIZE) + 1;
     const batch = swiftFiles.slice(i, i + BATCH_SIZE);
+
+    console.log(
+      `[INFO] Analyzing batch ${batchNumber}/${totalBatches} (${batch.length} files)...`,
+    );
+
     const batchPromises = batch.map((filePath) => analyzeSwiftFile(filePath, classifier));
 
     const batchResults = await Promise.all(batchPromises);
@@ -68,6 +77,8 @@ export async function scanProject(projectPath: string): Promise<FileAnalysis[]> 
         analyses.push(analysis);
       }
     }
+
+    console.log(`[INFO] Completed ${analyses.length}/${swiftFiles.length} files`);
   }
 
   return analyses;

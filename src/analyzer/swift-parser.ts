@@ -48,6 +48,8 @@ export interface SwiftProperty {
 export interface SwiftMethod {
   name: string;
   signature: string;
+  parameters: Array<{ name: string; type: string }>;
+  returnType: string;
   isAsync: boolean;
 }
 
@@ -64,6 +66,7 @@ export interface FileAnalysis {
   protocols: string[];
   conformances: string[];
   dependencies: string[];
+  summary?: string; // AI-generated summary from classification
 }
 
 /**
@@ -245,16 +248,38 @@ function extractProperties(content: string, _fileType: FileType): SwiftProperty[
 function extractMethods(content: string): SwiftMethod[] {
   const methods: SwiftMethod[] = [];
 
-  // Match function definitions
+  // Match function definitions with capturing groups for parameters and return type
   const methodPattern =
-    /func\s+(\w+)\s*(<[^>]+>)?\s*\([^)]*\)\s*(async\s*)?(?:throws\s*)?(?:->\s*[^{]+)?/g;
+    /func\s+(\w+)\s*(?:<[^>]+>)?\s*\(([^)]*)\)\s*(async\s*)?(?:throws\s*)?(?:->\s*([^\s{]+))?/g;
   let match;
 
   while ((match = methodPattern.exec(content)) !== null) {
+    const name = match[1];
+    const paramsString = match[2];
+    const isAsync = !!match[3];
+    const returnType = match[4]?.trim() || 'Void';
+
+    // Parse parameters
+    const parameters: Array<{ name: string; type: string }> = [];
+    if (paramsString && paramsString.trim()) {
+      // Split by comma, but be careful of nested generics
+      const paramMatches = paramsString.matchAll(
+        /(?:_\s+)?(\w+)\s*:\s*([^,]+?)(?=\s*(?:,|$))/g,
+      );
+      for (const paramMatch of paramMatches) {
+        parameters.push({
+          name: paramMatch[1].trim(),
+          type: paramMatch[2].trim(),
+        });
+      }
+    }
+
     methods.push({
-      name: match[1],
+      name,
       signature: match[0],
-      isAsync: !!match[3],
+      parameters,
+      returnType,
+      isAsync,
     });
   }
 
@@ -319,7 +344,9 @@ function extractDependencies(content: string, properties: SwiftProperty[]): stri
  */
 export async function analyzeSwiftFile(
   path: string,
-  classifier: { classifyFile: (path: string, content: string) => Promise<{ fileType: FileType }> },
+  classifier: {
+    classifyFile: (path: string, content: string) => Promise<{ fileType: FileType; summary?: string }>;
+  },
 ): Promise<FileAnalysis | null> {
   try {
     const content = fs.readFileSync(path, 'utf-8');
@@ -346,6 +373,7 @@ export async function analyzeSwiftFile(
       protocols,
       conformances,
       dependencies,
+      summary: classification.summary,
     };
   } catch (error) {
     console.error(`Error analyzing file ${path}:`, error);
